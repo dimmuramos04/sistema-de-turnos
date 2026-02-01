@@ -955,13 +955,18 @@ def create_app():
 
         # Verificación de seguridad
         if ticket_a_rellamar and ticket_a_rellamar.atendido_por_id == current_user.id:
-            # --- 🔒 CANDADO ANTI-ZOMBIE (NUEVO) ---
-            # Si el ticket ya no está en atención (ej: se finalizó en otra pestaña),
-            # bloqueamos el llamado y recargamos la página.
-            if ticket_a_rellamar.estado != 'en_atencion':
-                flash(f"El ticket {ticket_a_rellamar.numero_ticket} ya fue finalizado. Panel actualizado.", "warning")
+            # --- 🔒 BLOQUE DE SEGURIDAD ---
+            # 1. Caso: Ticket anulado
+            if ticket_a_rellamar.estado == 'anulado':
+                flash(f"¡Atención! El ticket {ticket_a_rellamar.numero_ticket} fue ANULADO por administración.", "error")
                 return redirect(url_for('panel'))
-            # --------------------------------------
+
+            # 2. Caso: El ticket ya se finalizó (Zombie)
+            if ticket_a_rellamar.estado != 'en_atencion':
+                flash(f"El ticket {ticket_a_rellamar.numero_ticket} ya no está activo. Panel actualizado.", "warning")
+                return redirect(url_for('panel'))
+            
+            # ---------------------------------------
             # Preparamos los mismos datos que en 'llamar_siguiente'
             datos_llamado = {
                 'id_ticket': ticket_a_rellamar.id,
@@ -986,6 +991,48 @@ def create_app():
             flash("Error al intentar volver a llamar al ticket.", "error")
 
         return redirect(url_for('panel'))
+    
+    @app.route('/marcar_ausente', methods=['POST'])
+    @login_required
+    @role_required('staff')
+    @check_sistema_abierto
+    def marcar_ausente():
+        ticket_id = request.form['ticket_id']
+        ticket_ausente = db.session.get(Ticket, ticket_id)
+
+        # Verificación de pertenencia
+        if ticket_ausente and ticket_ausente.atendido_por_id == current_user.id:
+        
+            # --- SEMÁFORO DE SEGURIDAD (Igual que los otros) ---
+            if ticket_ausente.estado == 'anulado':
+                flash(f"El ticket {ticket_ausente.numero_ticket} ya fue anulado por administración.", "error")
+                return redirect(url_for('panel'))
+
+            if ticket_ausente.estado != 'en_atencion':
+                flash("El ticket ya no está activo.", "warning")
+                return redirect(url_for('panel'))
+            # ---------------------------------------------------
+
+            # 1. Cambiamos el estado a 'ausente'
+            ticket_ausente.estado = 'ausente'
+        
+            # 2. Registramos la hora (importante para saber cuánto esperó el staff antes de marcarlo)
+            ticket_ausente.hora_finalizado = datetime.now(zona_horaria_chile).replace(tzinfo=None)
+        
+            db.session.commit()
+
+            # 3. Avisamos a la pantalla pública para que LO QUITE de la lista
+            # Usamos el mismo evento 'atencion_finalizada' para que desaparezca visualmente
+            payload = {
+                'id_ticket': ticket_ausente.id,
+                'historial': _get_historial_data()
+            }
+            socketio.emit('atencion_finalizada', payload, room='pantalla_publica')
+            flash(f"Ticket {ticket_ausente.numero_ticket} marcado como AUSENTE.", "warning")
+        else:
+            flash("Error al procesar la solicitud.", "error")
+
+        return redirect(url_for('panel'))
 
     @app.route('/finalizar', methods=['POST'])
     @login_required
@@ -995,9 +1042,22 @@ def create_app():
         ticket_id = request.form['ticket_id']
         ticket_a_finalizar = db.session.get(Ticket, ticket_id)
 
-        # Verificación de seguridad: nos aseguramos de que el ticket
-        # realmente le pertenezca al funcionario que lo quiere finalizar.
+        # Verificación de seguridad: nos aseguramos de que el ticket realmente le pertenezca al funcionario que lo quiere finalizar.
         if ticket_a_finalizar and ticket_a_finalizar.atendido_por_id == current_user.id:
+            # --- SEMÁFORO DE SEGURIDAD ---
+            # 1. Si el admin lo anuló mientras el staff atendía
+            if ticket_a_finalizar.estado == 'anulado':
+                flash(f"¡Atención! El ticket {ticket_a_finalizar.numero_ticket} fue ANULADO por administración. Se ha quitado de tu pantalla.", "error")
+                # Al redirigir al panel, la pantalla del staff se limpiará sola
+                return redirect(url_for('panel'))
+
+            # 2. Si por alguna razón ya estaba finalizado (evitar doble clic)
+            if ticket_a_finalizar.estado == 'finalizado':
+                flash(f"El ticket {ticket_a_finalizar.numero_ticket} ya había sido finalizado anteriormente.", "warning")
+                return redirect(url_for('panel'))            
+            # ----------------------------------------
+
+            # Si pasa los filtros, procedemos normal
             ticket_a_finalizar.estado = 'finalizado'
             ticket_a_finalizar.hora_finalizado = datetime.now(zona_horaria_chile).replace(tzinfo=None)
             db.session.commit()
@@ -1073,9 +1133,11 @@ def create_app():
         if ticket:
             rut_afectado = ticket.rut_cliente
             numero = ticket.numero_ticket
-            db.session.delete(ticket)
+            ticket.estado = 'anulado' 
+            from datetime import datetime
+            ticket.hora_finalizado = datetime.now()
             db.session.commit()
-            flash(f"Ticket {numero} (RUT: {rut_afectado}) eliminado. El usuario ya puede sacar otro.", "success")
+            flash(f"Ticket {numero} ANULADO. El historial se conserva, pero el RUT {rut_afectado} ya está libre.", "success")
         else:
             flash("Error: El ticket no se encontró.", "error")
             

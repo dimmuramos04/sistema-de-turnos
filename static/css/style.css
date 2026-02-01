@@ -224,13 +224,37 @@ body {
     margin-bottom: 0;
 }
 
+/* Botón de Nuevo Registro (Pantalla de Éxito) */
 .btn-new-record {
+    /* 1. Heredamos la estética del nuevo sistema */
+    display: inline-flex;       /* Lo hace comportarse como botón moderno */
+    align-items: center;
+    justify-content: center;
+    padding: 12px 24px;
+    font-size: 1.2rem;          /* Un poco más grande para que destaque */
+    font-weight: 700;
+    border-radius: 6px;
+    border: none;
     text-decoration: none;
-    display: block;
-    width: 100%;
-    max-width: 300px;
-    margin: 2rem auto; 
-    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    
+    /* 2. Color (Azul ULS) */
+    background-color: var(--azul-uls);
+    color: var(--blanco-uls);
+
+    /* 3. ALINEACIÓN */
+    width: auto;
+    min-width: 200px;
+    margin: 2rem auto;
+    display: flex;
+}
+
+.btn-new-record:hover {
+    background-color: #001f54;
+    transform: translateY(-3px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.2);
 }
 
 /* --- ESTILOS LIMPIOS PARA EL CHECKBOX (Reemplaza el estilo inline) --- */
@@ -453,64 +477,138 @@ body {
 /* ==========================================================================
    3. COMPONENTES REUTILIZABLES
    ========================================================================== */
-/* -------------------- A. Botones -------------------- */
-.btn-submit {
-    width: 100%; padding: 1rem; background-color: var(--rojo-uls); color: var(--blanco-uls);
-    border: none; border-radius: 4px; font-size: 1.2rem; font-weight: 700; cursor: pointer;
-    transition: background-color 0.2s;
+/* -------------------- A. Botones (SISTEMA UNIFICADO) -------------------- */
+
+/* 1. Estilo Base (Para TODOS los botones) */
+.btn-action, .btn-submit, .btn-add, .btn-secondary, .btn-success, .btn-danger, .btn-logout {
+    display: inline-flex;       /* Iconos y texto alineados */
+    align-items: center;        /* Centra verticalmente */
+    justify-content: center;    /* Centra horizontalmente */
+    padding: 12px 24px;         /* Tamaño estándar cómodo */
+    font-size: 1rem;
+    font-weight: 700;           /* Negrita */
+    color: var(--blanco-uls);
+    border: none;
+    border-radius: 6px;         /* Bordes suaves */
+    cursor: pointer;
+    transition: all 0.2s ease;  /* Animación suave */
+    text-decoration: none;
+    line-height: 1.2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin: 0 5px;              /* Espacio lateral */
 }
-.btn-submit:hover { background-color: #a81022; }
-.btn-llamar {
-    width: 100%; padding: 1.5rem; font-size: 1.5rem; font-weight: 700; cursor: pointer;
-    background-color: #28a745; color: white; border: none; border-radius: 8px;
-    transition: background-color 0.2s;
+
+/* Efecto Hover Genérico */
+.btn-action:hover, .btn-submit:hover, .btn-add:hover, .btn-secondary:hover, .btn-success:hover, .btn-danger:hover {
+    transform: translateY(-2px); /* Se levanta un poco */
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
 }
-.btn-llamar:hover { background-color: #218838; }
-.btn-finalizar {
-    width: 100%; padding: 1.5rem; font-size: 1.5rem; font-weight: 700; cursor: pointer;
-    background-color: var(--azul-uls); color: white; border: none; border-radius: 8px;
-    transition: background-color 0.2s;
+
+/* Efecto Click */
+.btn-action:active {
+    transform: translateY(0);
 }
-.btn-finalizar:hover { background-color: #001f54; }
-.btn-logout {
-    background-color: var(--rojo-uls); color: var(--blanco-uls); padding: 0.5rem 1rem;
-    border-radius: 4px; text-decoration: none; font-weight: 500;
-    width: 110px; text-align: center;
+
+.btn-action i { margin-right: 8px; font-size: 1.1em; }
+
+/* -------------------- 2. Colores y Alias (Retro-compatibilidad) -------------------- */
+
+/* VERDE: Éxito / Finalizar */
+.btn-action.finish, .btn-success {
+    background-color: #28a745; 
 }
+.btn-action.finish:hover, .btn-success:hover {
+    background-color: #218838;
+}
+
+/* CIAN: Rellamar / Info */
+.btn-action.recall {
+    background-color: #17a2b8; 
+}
+.btn-action.recall:hover {
+    background-color: #138496;
+}
+
+/* NARANJA / AMARILLO: Ausente / Advertencia / EDITAR */
+.btn-action.absent, .btn-warning {
+    background-color: #ffc107; 
+    color: var(--negro-texto);
+}
+.btn-action.absent:hover, .btn-warning:hover {
+    background-color: #e0a800;
+}
+.btn-action.edit, .btn-action.absent, .btn-warning {
+    background-color: #ffc107; 
+    color: var(--negro-texto);
+}
+.btn-action.edit:hover, .btn-action.absent:hover, .btn-warning:hover {
+    background-color: #e0a800;
+}
+
+/* ROJO: Eliminar / Logout / Peligro */
+.btn-action.delete, .btn-danger, .btn-logout {
+    background-color: var(--rojo-uls); 
+}
+.btn-action.delete:hover, .btn-danger:hover, .btn-logout:hover {
+    background-color: #a81022;
+}
+
+/* AZUL ULS: Primario / Submit (Login) / Agregar */
+.btn-action.primary, .btn-submit, .btn-add {
+    background-color: var(--azul-uls);
+}
+.btn-action.primary:hover, .btn-submit:hover, .btn-add:hover {
+    background-color: #001f54;
+}
+
+/* GRIS: Secundario / Volver */
+.btn-action.secondary, .btn-secondary {
+    background-color: #6c757d;
+}
+.btn-action.secondary:hover, .btn-secondary:hover {
+    background-color: #5a6268;
+}
+/* --- CONTENEDOR DE BOTONES (PANEL STAFF) --- */
+.action-buttons-container {
+    display: flex;              /* Activa el modo Flexbox */
+    justify-content: center;    /* Centra todo el grupo horizontalmente */
+    align-items: center;        /* Alinea verticalmente */
+    gap: 20px;                  /* ¡AQUÍ ESTÁ LA CLAVE! 20px de aire entre cada botón */
+    flex-wrap: wrap;            /* Si la pantalla es chica, permite que bajen */
+    margin-top: 20px;
+    width: 100%;                /* Ocupa todo el ancho disponible */
+}
+
+/* --- BOTONES GRANDES (Para Staff) --- */
+/* Esto asegura que los botones sean grandes como pediste */
+.action-buttons-container .btn-action {
+    padding: 15px 40px;         /* Más gorditos y anchos */
+    font-size: 1.3rem;          /* Letra más grande */
+    width: auto;                /* Deja que el botón crezca según el texto */
+    min-width: 180px;           /* Pero que nunca sea muy chico */
+    margin: 0;                  /* Quitamos márgenes individuales porque el 'gap' del padre ya hace el trabajo */
+}
+
+/* Ajuste para los formularios dentro del contenedor */
+.action-buttons-container form {
+    margin: 0;                  /* Aseguramos que el form no estorbe */
+    display: block;             /* Comportamiento estándar */
+}
+
+/* -------------------- 3. Botones Especiales -------------------- */
+
+/* Botón Logout Flotante (Para pantalla pública) */
 .btn-logout-fixed {
     position: fixed; top: 15px; left: 15px; z-index: 1000;
     background-color: var(--blanco-uls); color: var(--azul-uls); padding: 0.5rem 1rem;
     border-radius: 4px; text-decoration: none; font-weight: 700;
     box-shadow: 0 2px 5px rgba(0,0,0,0.2); border: 1px solid #ddd;
+    transition: all 0.2s ease;
 }
-.btn-add {
-    background-color: var(--azul-uls); color: var(--blanco-uls); padding: 0.75rem 1.5rem;
-    border-radius: 5px; text-decoration: none; font-weight: 500;
+.btn-logout-fixed:hover {
+    background-color: #f8f9fa;
+    transform: scale(1.05);
 }
-.btn-action {
-    padding: 0.3rem 0.6rem; border-radius: 4px; text-decoration: none;
-    color: var(--blanco-uls); margin-right: 5px; display: inline-block;
-    border: none; font-size: 0.8rem; cursor: pointer;
-}
-.btn-action.edit { background-color: #ffc107; }
-.btn-action.delete { background-color: #dc3545; }
-.btn-secondary {
-    background-color: #6c757d; color: var(--blanco-uls); padding: 0.75rem 1.5rem;
-    border-radius: 5px; text-decoration: none; font-weight: 500; display: inline-block;
-}
-.btn-success {
-    background-color: #28a745; color: var(--blanco-uls); padding: 0.5rem 1rem;
-    border-radius: 4px; border: none; font-weight: 700; cursor: pointer;
-    margin: 0 1rem; transition: background-color 0.2s;
-}
-.btn-success:hover { background-color: #218838; }
-
-.btn-danger {
-    background-color: var(--rojo-uls); color: var(--blanco-uls); padding: 0.5rem 1rem;
-    border-radius: 4px; border: none; font-weight: 700; cursor: pointer;
-    margin: 0 1rem; transition: background-color 0.2s;
-}
-.btn-danger:hover { background-color: #a81022; }
 /* -------------------- B. Mensajes Flash -------------------- */
 .flash-message {
     padding: 1rem; margin-top: 1.5rem; border-radius: 4px; text-align: center;
@@ -708,6 +806,20 @@ body {
         display: block;
         box-sizing: border-box;
         margin: 0;
+    }
+
+    /* --- Botones grandes en celular --- */
+    .action-buttons-container {
+        display: flex;
+        flex-direction: column; /* Botones uno debajo del otro */
+        gap: 10px;
+    }
+
+    .btn-action {
+        width: 100%;         /* Que ocupen todo el ancho */
+        margin: 0 0 10px 0;  /* Margen abajo en vez de al lado */
+        justify-content: center; /* Texto e icono centrados */
+        padding: 15px;       /* Más gorditos para el dedo */
     }
 }
 

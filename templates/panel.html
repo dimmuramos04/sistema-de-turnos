@@ -26,26 +26,51 @@
                         Ticket generado por: <strong>{{ ticket_en_atencion.registrador.nombre_funcionario }}</strong>
                     </div>
                 {% endif %}
-                <div class="action-buttons">
-                    <form action="{{ url_for('rellamar_ticket') }}" method="post">
-                        {{ form.hidden_tag() }}
+                <div class="action-buttons-container" style="margin-top: 20px;">
+    
+                    <form action="{{ url_for('rellamar_ticket') }}" method="POST" style="display: inline-block;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
-                        <button type="submit" class="btn-rellamar">Volver a Llamar</button>
+        
+                        <button type="submit" class="btn-action recall">
+                            <i class="fas fa-bullhorn"></i> Volver a Llamar
+                        </button>
                     </form>
 
-                    <form action="{{ url_for('finalizar_atencion') }}" method="post">
-                        {{ form.hidden_tag() }}
+                    <form action="{{ url_for('marcar_ausente') }}" method="POST" 
+                        onsubmit="return confirm('¿Confirmas que el estudiante NO está presente?');" 
+                        style="display: inline-block;">
+        
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
-                        <button type="submit" class="btn-finalizar">Finalizar Atención</button>
+        
+                        <button type="submit" class="btn-action absent">
+                            <i class="fas fa-user-slash"></i> No Llegó
+                        </button>
+                    </form>
+
+                    <form action="{{ url_for('finalizar_atencion') }}" method="POST" style="display: inline-block;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
+        
+                        <button type="submit" class="btn-action finish">
+                            <i class="fas fa-check-circle"></i> Finalizar Atención
+                        </button>
                     </form>
                 </div>
 
             {% else %}
                 <h4>Llamar al siguiente turno para:</h4>
                 <h2>{{ current_user.modulo_asignado }}</h2>
+    
                 <form action="{{ url_for('llamar_siguiente') }}" method="post">
-                    {{ form.hidden_tag() }}
-                    <button type="submit" class="btn-llamar">Llamar Siguiente</button>
+        
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        
+                    <button type="submit" class="btn-action finish" style="width: 100%; padding: 1.5rem; font-size: 1.5rem;">
+                        Llamar Siguiente
+                    </button>
+        
                 </form>
             {% endif %}
         </div>

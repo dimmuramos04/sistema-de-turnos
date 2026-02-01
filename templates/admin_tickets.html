@@ -17,15 +17,36 @@
             <div class="panel-header" style="background-color: #ffc107; color: #333;">
                 <div class="header-welcome">
                     <h3><i class="fas fa-tools"></i> Corrección de Errores</h3>
-                    <p>Elimina tickets que hayan quedado trabados o errores de selección.</p>
+                    <p>Anula tickets que hayan quedado trabados o errores de selección.</p>
                 </div>
             </div>
 
             <div class="panel-main" style="display: block; padding: 2rem;">
                 
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div style="margin-bottom: 2rem;">
+                            {% for category, message in messages %}
+                                <div class="flash-message {{ category }}">
+                                    {% if category == 'success' %} <i class="fas fa-check-circle"></i>
+                                    {% elif category == 'error' %} <i class="fas fa-exclamation-triangle"></i>
+                                    {% else %} <i class="fas fa-info-circle"></i>
+                                    {% endif %}
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+                
                 <div class="flash-message-panel info" style="text-align: left; margin-bottom: 2rem;">
                     <i class="fas fa-info-circle"></i> <strong>Instrucciones:</strong> 
-                    Si un estudiante no puede sacar ticket porque el sistema dice que "ya tiene uno activo", búscalo aquí y elimínalo.
+                    Si un estudiante no puede sacar ticket porque el sistema dice que "ya tiene uno activo", búscalo aquí y anulalo.
+                </div>
+
+                <div style="margin-bottom: 1rem;">
+                    <input type="text" id="buscadorInput" placeholder="🔍 Escribe RUT o número de ticket..." 
+                           style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 1rem; outline: none; transition: border-color 0.3s;">
                 </div>
 
                 <div style="overflow-x: auto;">
@@ -59,10 +80,10 @@
                                 </td>
                                 <td>{{ ticket.hora_registro.strftime('%H:%M') }}</td>
                                 <td>
-                                    <form action="{{ url_for('eliminar_ticket_individual', ticket_id=ticket.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de liberar este RUT? El ticket se borrará permanentemente.');">
+                                    <form action="{{ url_for('eliminar_ticket_individual', ticket_id=ticket.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de Anular este ticket? Esta acción no se puede deshacer.');">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <button type="submit" class="btn-action delete" style="padding: 8px 15px; font-size: 0.9rem;">
-                                            <i class="fas fa-trash-alt"></i> Liberar RUT
+                                            <i class="fas fa-trash-alt"></i> Anular Ticket
                                         </button>
                                     </form>
                                 </td>
@@ -82,4 +103,36 @@
         </div>
     </div>
 </div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const input = document.getElementById('buscadorInput');
+        // Buscamos SOLO las filas que están dentro del cuerpo de la tabla (tbody)
+        // para ignorar el encabezado
+        const tableRows = document.querySelectorAll('.user-table tbody tr');
+
+        if (!input) {
+            console.error("❌ Error: No encontré la caja de búsqueda (id='buscadorInput')");
+            return;
+        }
+
+        // Evento 'keyup': Se activa cada vez que sueltas una tecla
+        input.addEventListener('keyup', function() {
+            const termino = this.value.toLowerCase().trim();
+            console.log("🔍 Buscando:", termino); // Muestra en consola lo que escribes
+
+            tableRows.forEach(row => {
+                // Obtenemos todo el texto de la fila (RUT, Nombre, Estado, etc.)
+                const textoFila = row.textContent.toLowerCase();
+
+                // Si la fila contiene lo que escribiste, la mostramos. Si no, la ocultamos.
+                if (textoFila.includes(termino)) {
+                    row.style.display = ''; // Mostrar
+                } else {
+                    row.style.display = 'none'; // Ocultar
+                }
+            });
+        });
+    });
+</script>
 {% endblock %}
