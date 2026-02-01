@@ -29,16 +29,8 @@ def upgrade():
 
 def downgrade():
     with op.batch_alter_table('ticket', schema=None) as batch_op:
+        # ¡AQUÍ ESTÁ LA SOLUCIÓN!
+        # Usamos el nombre real que encontramos en la consola de Render:
+        batch_op.drop_constraint('ticket_registrado_por_id_fkey', type_='foreignkey')
         
-        # --- BLOQUE DE SEGURIDAD MÁXIMA ---
-        try:
-            # Intentamos borrar la restricción por nombre
-            batch_op.drop_constraint('fk_ticket_usuario_registrador', type_='foreignkey')
-        except Exception as e:
-            # Si falla (porque no existe, tiene otro nombre, etc.), imprimimos y SEGUIMOS.
-            # No permitimos que el error detenga el deploy.
-            print(f"DEPLOY FIX: No se pudo borrar constraint (probablemente no existe). Ignorando error: {e}")
-        # ----------------------------------
-
-        # Borramos la columna
         batch_op.drop_column('registrado_por_id')
