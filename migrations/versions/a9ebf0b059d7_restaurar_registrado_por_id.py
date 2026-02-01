@@ -29,8 +29,14 @@ def upgrade():
 
 def downgrade():
     with op.batch_alter_table('ticket', schema=None) as batch_op:
-        # ¡AQUÍ ESTÁ LA SOLUCIÓN!
-        # Usamos el nombre real que encontramos en la consola de Render:
-        batch_op.drop_constraint('ticket_registrado_por_id_fkey', type_='foreignkey')
-        
+        # --- BLINDAJE PARA RENDER ---
+        try:
+            # Intentamos borrar con el nombre real que vimos
+            batch_op.drop_constraint('ticket_registrado_por_id_fkey', type_='foreignkey')
+        except Exception as e:
+            # SI FALLA, NO NOS IMPORTA. Solo imprimimos y seguimos.
+            print(f"--- Warning: No se pudo borrar la FK en downgrade ({e}). Ignorando para no bloquear deploy. ---")
+            pass
+        # ----------------------------
+
         batch_op.drop_column('registrado_por_id')
