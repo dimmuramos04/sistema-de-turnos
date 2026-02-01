@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% include '_logged_in_header.html' %}
+
+<div class="admin-body">
+    <div class="admin-nav">
+        <a href="{{ url_for('admin_dashboard') }}" class="nav-item">
+            <i class="fas fa-arrow-left"></i> Volver al Dashboard
+        </a>
+        <span class="nav-item active">Gestión de Tickets Activos</span>
+    </div>
+
+    <div class="admin-content">
+        
+        <div class="panel-container" style="margin: 0; max-width: 100%;">
+            <div class="panel-header" style="background-color: #ffc107; color: #333;">
+                <div class="header-welcome">
+                    <h3><i class="fas fa-tools"></i> Corrección de Errores</h3>
+                    <p>Elimina tickets que hayan quedado trabados o errores de selección.</p>
+                </div>
+            </div>
+
+            <div class="panel-main" style="display: block; padding: 2rem;">
+                
+                <div class="flash-message-panel info" style="text-align: left; margin-bottom: 2rem;">
+                    <i class="fas fa-info-circle"></i> <strong>Instrucciones:</strong> 
+                    Si un estudiante no puede sacar ticket porque el sistema dice que "ya tiene uno activo", búscalo aquí y elimínalo.
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table class="user-table">
+                        <thead>
+                            <tr>
+                                <th>Número</th>
+                                <th>RUT Cliente</th>
+                                <th>Módulo Actual</th>
+                                <th>Estado</th>
+                                <th>Hora Registro</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ticket in tickets %}
+                            <tr>
+                                <td style="font-weight: 700; font-size: 1.2rem;">{{ ticket.numero_ticket }}</td>
+                                <td>{{ ticket.rut_cliente }}</td>
+                                <td>
+                                    <span style="display: inline-block; padding: 4px 8px; border-radius: 4px; color: white; background-color: {{ ticket.servicio.color_hex }}; font-weight: bold; font-size: 0.8rem;">
+                                        {{ ticket.servicio.nombre_modulo }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if ticket.estado == 'en_espera' %}
+                                        <span style="color: #856404; background-color: #fff3cd; padding: 4px 8px; border-radius: 4px; font-weight: bold;">En Espera</span>
+                                    {% else %}
+                                        <span style="color: #155724; background-color: #d4edda; padding: 4px 8px; border-radius: 4px; font-weight: bold;">En Atención</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ ticket.hora_registro.strftime('%H:%M') }}</td>
+                                <td>
+                                    <form action="{{ url_for('eliminar_ticket_individual', ticket_id=ticket.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de liberar este RUT? El ticket se borrará permanentemente.');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <button type="submit" class="btn-action delete" style="padding: 8px 15px; font-size: 0.9rem;">
+                                            <i class="fas fa-trash-alt"></i> Liberar RUT
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; padding: 3rem; color: #888;">
+                                    <i class="fas fa-check-circle" style="font-size: 3rem; color: #28a745; margin-bottom: 1rem; display: block;"></i>
+                                    No hay tickets pendientes ni activos. ¡Todo limpio!
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

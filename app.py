@@ -26,6 +26,7 @@ import csv
 import pytz
 import qrcode
 import base64
+import re
 from dotenv import load_dotenv
 
 # --- INICIALIZACIÓN DE EXTENSIONES (SIN APP) ---
@@ -183,6 +184,47 @@ def _get_historial_data():
     return historial_data
 
 
+# --- FUNCIÓN DE VALIDACIÓN DE RUT ---
+def validar_rut(rut_completo):
+    """
+    Valida si un RUT chileno es matemáticamente correcto.
+    Formato esperado: '12345678-9' o '12.345.678-9'
+    """
+    # 1. Limpieza: Quitamos puntos y guion
+    rut_limpio = rut_completo.replace('.', '').replace('-', '').upper()
+    
+    # Validación básica de largo y formato
+    if not re.match(r"^\d{7,8}[0-9K]$", rut_limpio):
+        return False
+
+    # Separar cuerpo y dígito verificador
+    cuerpo = rut_limpio[:-1]
+    dv_usuario = rut_limpio[-1]
+
+    # 2. Algoritmo Módulo 11
+    suma = 0
+    multiplo = 2
+    
+    # Recorremos el cuerpo de derecha a izquierda multiplicando
+    for c in reversed(cuerpo):
+        suma += int(c) * multiplo
+        multiplo += 1
+        if multiplo == 8:
+            multiplo = 2
+
+    # Calculamos el dígito esperado
+    resultado = 11 - (suma % 11)
+    
+    if resultado == 11:
+        dv_calculado = '0'
+    elif resultado == 10:
+        dv_calculado = 'K'
+    else:
+        dv_calculado = str(resultado)
+
+    # 3. Comparación final
+    return dv_usuario == dv_calculado
+
 # --- FUNCIÓN DE FÁBRICA DE LA APLICACIÓN ---
 def create_app():
     load_dotenv()
@@ -286,6 +328,29 @@ def create_app():
         if form.validate_on_submit():
             rut_cliente = form.rut.data
             servicio_id = form.servicio.data
+
+            # --- BLOQUE DE VALIDACIÓN RUT---
+            # Verificamos el RUT antes de hacer cualquier otra cosa.
+            if not validar_rut(rut_cliente):
+                flash('El RUT ingresado no es válido.', 'error')
+                # Devolvemos el formulario tal cual para que corrijan, sin borrar lo que escribieron
+                return render_template('registro.html', form=form)
+            # -------------------------------------
+
+            # --- NUEVO: BLOQUEO DE TICKET DUPLICADO ---
+            # Buscamos si existe algún ticket asociado a este RUT que esté en espera o en atención
+            ticket_activo = Ticket.query.filter(
+                Ticket.rut_cliente == rut_cliente,
+                Ticket.estado.in_(['en_espera', 'en_atencion'])
+            ).first()
+
+            if ticket_activo:
+                # Si encontramos uno, bloqueamos y avisamos
+                flash(f"El RUT {rut_cliente} ya tiene un proceso pendiente. "
+                      f"Ticket {ticket_activo.numero_ticket} en {ticket_activo.modulo_solicitado}. "
+                      f"Debe finalizar esa atención antes de solicitar otro.", "warning")
+                return render_template('registro.html', form=form)
+            # ---------------------------------------------
             
             intentos = 0
             max_intentos = 3 # Intentará 3 veces antes de rendirse
@@ -336,7 +401,7 @@ def create_app():
                     }
                     socketio.emit('nuevo_ticket_registrado', datos_ticket, room=servicio.nombre_modulo)
 
-                    # --- 🔴 NUEVO BLOQUE: GENERACIÓN DE QR ---
+                    # --- NUEVO BLOQUE: GENERACIÓN DE QR ---
                     # 1. Creamos el link (asegúrate de haber creado la ruta 'estado_ticket_movil' en app.py)
                     url_destino = url_for('estado_ticket_movil', ticket_id=nuevo_ticket.id, _external=True)
                     
@@ -364,8 +429,6 @@ def create_app():
 
         return render_template('registro.html', form=form)
 
-
-    # En app.py
 
     @app.route('/seguimiento/<int:ticket_id>')
     def estado_ticket_movil(ticket_id):
@@ -799,6 +862,16 @@ def create_app():
     @role_required('staff')
     @check_sistema_abierto
     def llamar_siguiente():
+        # Si el usuario ya está atendiendo a alguien, NO deja llamar a otro.
+        ticket_activo = Ticket.query.filter_by(
+            atendido_por_id=current_user.id,
+            estado='en_atencion'
+        ).first()
+
+        if ticket_activo:
+            flash(f"Error: Aún tienes el ticket {ticket_activo.numero_ticket} en atención. Debes finalizarlo primero.", "error")
+            return redirect(url_for('panel'))
+        # ----------------------------------
         # Bucle infinito que se rompe solo cuando logramos tomar un ticket o no hay nadie
         while True:
             # 1. Buscar el candidato más antiguo
@@ -839,7 +912,8 @@ def create_app():
                     Ticket.atendido_por_id == current_user.id,
                     Ticket.estado == 'en_atencion',
                     Ticket.id != ticket_candidato.id # Que no sea el que acabamos de tomar
-                ).update({'estado': 'finalizado'})
+                ).update({'estado': 'finalizado',
+                          'hora_finalizado': datetime.now(zona_horaria_chile).replace(tzinfo=None)})
                 db.session.commit()
 
                 # --- Notificación por WebSockets ---
@@ -881,6 +955,13 @@ def create_app():
 
         # Verificación de seguridad
         if ticket_a_rellamar and ticket_a_rellamar.atendido_por_id == current_user.id:
+            # --- 🔒 CANDADO ANTI-ZOMBIE (NUEVO) ---
+            # Si el ticket ya no está en atención (ej: se finalizó en otra pestaña),
+            # bloqueamos el llamado y recargamos la página.
+            if ticket_a_rellamar.estado != 'en_atencion':
+                flash(f"El ticket {ticket_a_rellamar.numero_ticket} ya fue finalizado. Panel actualizado.", "warning")
+                return redirect(url_for('panel'))
+            # --------------------------------------
             # Preparamos los mismos datos que en 'llamar_siguiente'
             datos_llamado = {
                 'id_ticket': ticket_a_rellamar.id,
@@ -971,7 +1052,35 @@ def create_app():
                 return redirect(url_for('pantalla_publica'))
 
         return render_template('cambiar_contrasena.html', form=form)
-    
+
+    @app.route('/admin/tickets_activos')
+    @login_required
+    @role_required('admin')
+    def admin_gestionar_tickets():
+        # Mostramos solo los tickets que están "vivos" (espera o atención)
+        # ordenados por hora para ver los más recientes primero.
+        tickets_activos = Ticket.query.filter(
+            Ticket.estado.in_(['en_espera', 'en_atencion'])
+        ).order_by(Ticket.hora_registro.desc()).all()
+        
+        return render_template('admin_tickets.html', tickets=tickets_activos)
+
+    @app.route('/admin/eliminar_ticket_individual/<int:ticket_id>', methods=['POST'])
+    @login_required
+    @role_required('admin')
+    def eliminar_ticket_individual(ticket_id):
+        ticket = db.session.get(Ticket, ticket_id)
+        if ticket:
+            rut_afectado = ticket.rut_cliente
+            numero = ticket.numero_ticket
+            db.session.delete(ticket)
+            db.session.commit()
+            flash(f"Ticket {numero} (RUT: {rut_afectado}) eliminado. El usuario ya puede sacar otro.", "success")
+        else:
+            flash("Error: El ticket no se encontró.", "error")
+            
+        return redirect(url_for('admin_gestionar_tickets'))
+        
     @app.route('/admin/toggle_sistema', methods=['POST'])
     @login_required
     @role_required('admin')

@@ -37,6 +37,30 @@
                 <a href="{{ url_for('descargar_reporte_tickets') }}" class="btn-secondary">Descargar Reporte (CSV)</a>
             </div>
 
+            <div style="margin-bottom: 1.5rem; display: flex;"> 
+                
+                <a href="{{ url_for('admin_gestionar_tickets') }}" style="text-decoration: none; width: 100%; max-width: 300px;">
+                    
+                    <div class="stat-card" style="border-left-color: #ffc107; text-align: center; transition: transform 0.2s ease;" 
+                         onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 8px 15px rgba(0,0,0,0.1)'" 
+                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
+                        
+                        <i class="fas fa-tasks" style="font-size: 2.5rem; color: #ffc107; margin-bottom: 0.5rem; display: block;"></i>
+                        
+                        <h3 style="margin-bottom: 0.5rem; color: #333;">Tickets Activos</h3>
+                        
+                        <p style="font-size: 0.9rem; font-weight: normal; color: #666; margin-bottom: 1rem;">
+                            Corregir errores de flujo
+                        </p>
+                        
+                        <span style="background-color: #ffc107; color: #000; padding: 0.5rem 1.5rem; border-radius: 4px; font-weight: bold; font-size: 0.9rem; display: inline-block;">
+                            GESTIONAR
+                        </span>
+                    </div>
+                </a>
+
+            </div>
+
             <div class="stats-grid">
                 <div class="stat-card">
                     <h3>Tickets Hoy</h3>

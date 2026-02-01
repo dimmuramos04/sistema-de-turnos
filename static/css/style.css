@@ -733,3 +733,52 @@ body {
         width: 90%; /* Ocupa casi todo el ancho */
     }
 }
+
+/* ==========================================================================
+   7. BOTONES DEL DASHBOARD DE ADMIN (Tarjetas de Enlace)
+   ========================================================================== */
+
+/* Estilo base para las tarjetas que funcionan como botones grandes */
+.dashboard-card-btn {
+    display: block; /* Para que ocupe el ancho y sea clickable entero */
+    text-decoration: none; /* Quitamos subrayado del enlace */
+    height: 100%; /* Para que todas las tarjetas en una fila tengan la misma altura */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-card-btn:hover {
+    transform: translateY(-5px); /* Efecto de "levantarse" al pasar el mouse */
+    box-shadow: 0 8px 15px rgba(0,0,0,0.1); /* Sombra más pronunciada */
+}
+
+/* Estilo específico para la tarjeta de "Tickets Activos" (Advertencia/Corrección) */
+.dashboard-card-btn.warning .card {
+    border: 1px solid #ffc107; /* Borde amarillo */
+    border-left: 5px solid #ffc107; /* Borde izquierdo más grueso */
+}
+
+.dashboard-card-btn.warning .card-title {
+    color: #d39e00; /* Texto amarillo oscuro */
+    font-weight: 700;
+}
+
+.dashboard-card-btn.warning .card-body {
+    color: #555; /* Texto del cuerpo gris */
+}
+
+.dashboard-card-btn.warning .btn-outline {
+    color: #d39e00;
+    border-color: #ffc107;
+}
+
+.dashboard-card-btn.warning .btn-outline:hover {
+    background-color: #ffc107;
+    color: #000;
+}
+
+/* Iconos grandes dentro de las tarjetas */
+.dashboard-card-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+    display: block;
+}

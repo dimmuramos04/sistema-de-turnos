@@ -99,7 +99,7 @@
         const audio = new Audio("{{ url_for('static', filename='sounds/alerta.mp3') }}");
         let callPanels = Array.from(document.querySelectorAll('.call-panel-container .call-panel'));
 
-        // --- LÓGICA DEL RELOJ (sin cambios) ---
+        // --- LÓGICA DEL RELOJ ---
         function actualizarReloj() {
             const relojEl = document.getElementById('reloj');
             if (relojEl) {
@@ -114,7 +114,7 @@
         actualizarReloj(); 
         setInterval(actualizarReloj, 1000);
 
-        // --- LÓGICA DE PANTALLA DE BIENVENIDA (sin cambios) ---
+        // --- LÓGICA DE PANTALLA DE BIENVENIDA ---
         // Definimos la función de desbloqueo para poder reutilizarla si el audio falla después
         const desbloquearAudio = () => {
             overlay.style.display = 'none';
@@ -194,7 +194,7 @@
             if (localStorage.getItem('pantallaTurnosIniciada')) {
                 audio.play().catch(e => {
                     console.error("Error al reproducir sonido (bloqueo navegador):", e);
-                    overlay.style.display = 'flex'; // Pedimos interacción nuevamente
+                    overlay.style.display = 'flex';
                 });
             }
         }
@@ -249,9 +249,8 @@
             const llamadoData = data.llamado;
             const historialData = data.historial;
 
-            // --- AQUÍ ESTÁ EL FILTRO DE SEGURIDAD ---
-            // Si el backend dice que no es visible, paramos aquí.
-            // El código de abajo NI SE ENTERA de que llegó un aviso.
+            // --- FILTRO DE SEGURIDAD ---
+            // Si el backend dice que no es visible, para aquí.
             if (llamadoData.visible === false) {
                 return; 
             }
