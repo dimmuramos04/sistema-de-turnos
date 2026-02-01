@@ -401,8 +401,8 @@ def create_app():
                     }
                     socketio.emit('nuevo_ticket_registrado', datos_ticket, room=servicio.nombre_modulo)
 
-                    # --- NUEVO BLOQUE: GENERACIÓN DE QR ---
-                    # 1. Creamos el link (asegúrate de haber creado la ruta 'estado_ticket_movil' en app.py)
+                    # --- GENERACIÓN DE QR ---
+                    # 1. Creamos el link 
                     url_destino = url_for('estado_ticket_movil', ticket_id=nuevo_ticket.id, _external=True)
                     
                     # 2. Generamos la imagen en memoria
