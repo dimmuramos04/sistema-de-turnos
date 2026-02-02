@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}Gestión de Servicios{% endblock %}
 {% block body_class %}form-body{% endblock %}
+
 {% block content %}
 <div class="panel-container">
     <div class="panel-header">
@@ -23,9 +24,11 @@
                     {% endfor %}
                 {% endif %}
             {% endwith %}   
+
             <div class="toolbar">
                 <a href="{{ url_for('crear_servicio') }}" class="btn-add">Añadir Nuevo Servicio</a>
             </div>
+
             <table class="user-table">
                 <thead>
                     <tr>
@@ -46,6 +49,59 @@
                         </td>
                         <td class="acciones">
                             <a href="{{ url_for('editar_servicio', service_id=servicio.id) }}" class="btn-action edit">Editar</a>
+
+                            <button type="button" class="btn-action" style="background-color: #ffc107; border: none; cursor: pointer; color: black; margin-right: 5px;" 
+                                    data-bs-toggle="modal" data-bs-target="#modalCalibrar{{ servicio.id }}">
+                                Calibrar
+                            </button>
+
+                            <div class="modal fade" id="modalCalibrar{{ servicio.id }}" tabindex="-1" aria-hidden="true" style="text-align: left; font-weight: normal;">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header" style="background-color: #ffc107;">
+                                            <h5 class="modal-title" style="color: black;">🛠 Calibrar: {{ servicio.nombre_modulo }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        
+                                        <form action="{{ url_for('calibrar_servicio') }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
+
+                                            <div class="modal-body" style="color: #333;">
+                                                <p class="small text-muted">
+                                                    Ajusta estos valores <strong>solo</strong> para igualar el sistema con el número físico del rollo de papel actual.
+                                                </p>
+                                                
+                                                <div class="mb-3">
+                                                    <label class="form-label">Última Letra impresa:</label>
+                                                    <select name="letra_manual" class="form-select" style="width: 100%; padding: 5px;">
+                                                        <option value="A" {% if servicio.letra_actual == 'A' %}selected{% endif %}>A</option>
+                                                        <option value="B" {% if servicio.letra_actual == 'B' %}selected{% endif %}>B</option>
+                                                        <option value="C" {% if servicio.letra_actual == 'C' %}selected{% endif %}>C</option>
+                                                        <option value="D" {% if servicio.letra_actual == 'D' %}selected{% endif %}>D</option>
+                                                        <option value="E" {% if servicio.letra_actual == 'E' %}selected{% endif %}>E</option>
+                                                    </select>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <label class="form-label">Último Número impreso:</label>
+                                                    <input type="number" name="numero_manual" class="form-control" 
+                                                           value="{{ servicio.numero_actual }}" min="0" max="99" required style="width: 100%; padding: 5px;">
+                                                </div>
+
+                                                <div class="alert alert-warning small" style="margin-top: 10px; background-color: #fff3cd; padding: 10px; border-radius: 5px;">
+                                                    El próximo ticket que salga será el siguiente al que pongas aquí (+1).
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                                                <button type="submit" class="btn btn-warning" style="background-color: #ffc107; border: none;">Guardar Sincronización</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
                             <form action="{{ url_for('reset_servicio', service_id=servicio.id) }}" method="post" style="display: inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-action" style="background-color: #17a2b8; border: none; cursor: pointer; color: white;" 
@@ -53,6 +109,7 @@
                                     Reiniciar
                                 </button>
                             </form>
+
                             <form action="{{ url_for('eliminar_servicio', service_id=servicio.id) }}" method="post" onsubmit="return confirm('¿Estás seguro de que quieres eliminar este servicio? No se podrá eliminar si tiene tickets asociados.');" style="display: inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-action delete">Eliminar</button>

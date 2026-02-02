@@ -95,7 +95,6 @@ class Ticket(db.Model):
         return fecha.astimezone(zona_horaria_chile)
 
 # --- FORMULARIOS ---
-# Los formularios también pueden definirse aquí.
 class LoginForm(FlaskForm):
     username = StringField('Nombre de Funcionario', validators=[DataRequired()])
     password = PasswordField('Contraseña', validators=[DataRequired()])
@@ -1142,6 +1141,40 @@ def create_app():
             flash("Error: El ticket no se encontró.", "error")
             
         return redirect(url_for('admin_gestionar_tickets'))
+    
+    @app.route('/calibrar_servicio', methods=['POST'])
+    @login_required
+    @role_required('admin') # ¡Importante! Solo el jefe puede tocar esto
+    def calibrar_servicio():
+        # 1. Recibimos los datos del formulario manual
+        servicio_id = request.form.get('servicio_id')
+        letra_manual = request.form.get('letra_manual') # Ej: 'A'
+        numero_manual = request.form.get('numero_manual') # Ej: 45
+    
+        try:
+            numero_int = int(numero_manual)
+        except ValueError:
+            flash("El número debe ser un dígito.", "error")
+            return redirect(url_for('gestionar_servicios'))
+
+        # 2. Buscamos el servicio
+        servicio = db.session.get(Servicio, servicio_id)
+    
+        if not servicio:
+            flash("Servicio no encontrado", "error")
+            return redirect(url_for('gestionar_servicios'))
+
+        # 3. Guardamos el estado anterior por seguridad (Log)
+        anterior = f"{servicio.letra_actual}{servicio.numero_actual}"
+
+        # 4. ACTUALIZAMOS LA BASE DE DATOS
+        # Esto es lo que "engaña" al sistema para sincronizarlo con el papel
+        servicio.letra_actual = letra_manual
+        servicio.numero_actual = numero_int
+        
+        db.session.commit()
+        flash(f"✅ Calibración exitosa. El sistema cree que el último ticket fue {letra_manual}{numero_int:02d}. El próximo será el +1.", "success")
+        return redirect(url_for('gestionar_servicios'))
         
     @app.route('/admin/toggle_sistema', methods=['POST'])
     @login_required
