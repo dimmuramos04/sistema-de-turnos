@@ -6,8 +6,15 @@
     --negro-texto: #333333; --gris-claro: #f0f2f5;
 }
 body {
-    font-family: 'Museo Sans', sans-serif; margin: 0; color: var(--negro-texto);
-    height: 100vh; display: flex; flex-direction: column;
+    font-family: 'Museo Sans', sans-serif;
+    margin: 0;
+    color: var(--negro-texto);
+    /* FUERZA LA PANTALLA COMPLETA EXACTA */
+    height: 100vh; 
+    width: 100vw;
+    overflow: hidden; /* Adiós a las barras de desplazamiento */
+    display: flex;
+    flex-direction: column;
 }
 /* ==========================================================================
    2. ESTILOS POR PÁGINA
@@ -18,10 +25,17 @@ body {
     background-color: var(--azul-uls); padding: 0.5rem 2rem; display: flex;
     justify-content: space-between; align-items: center;
     border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+    flex-shrink: 0;
 }
 .logo { height: 50px; }
 .kiosk-container {
-    flex-grow: 1; display: flex; flex-direction: column; padding: 1rem; gap: 1rem;
+    display: grid;
+    grid-template-columns: 2.5fr 1fr; 
+    gap: 1.5vh;       /* Usamos vh para espaciado relativo a la TV */
+    padding: 1.5vh;   /* Usamos vh para espaciado relativo a la TV */
+    flex-grow: 1;     /* <--- CLAVE: Ocupa todo el espacio restante automáticamente */
+    min-height: 0;    /* CLAVE: Evita desbordes extraños en Grid */
+    box-sizing: border-box;
 }
 .call-panel, .history {
     background-color: var(--blanco-uls); border-radius: 8px;
@@ -44,38 +58,171 @@ body {
     font-weight: 500; color: var(--negro-texto);
 }
 
+/* --- NUEVA ESTRUCTURA DEL MAIN --- */
+/* Sidebar Derecho (Contenedor general) */
+.sidebar-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    height: 100%;
+    overflow: hidden;
+}
+
+/* Headers comunes de la barra lateral */
+.sidebar-header {
+    background-color: #333;
+    color: white;
+    padding: 0.75rem;
+    text-align: center;
+    font-weight: 700;
+    border-radius: 8px 8px 0 0;
+    font-size: 1.1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* --- SECCIÓN 1: RESUMEN DE SERVICIOS (Dynamic Grid) --- */
+.service-summary {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1; /* Ocupa el espacio disponible si el historial es pequeño */
+    max-height: 50%; /* No dejar que ocupe más de la mitad */
+}
+
+.summary-grid {
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: 1fr; /* Una columna de tarjetas */
+    gap: 0.8rem;
+    overflow-y: auto;
+}
+
+/* Tarjeta individual de servicio */
+.summary-card {
+    background-color: #f8f9fa;
+    border-radius: 6px;
+    padding: 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    transition: transform 0.2s, background-color 0.3s;
+}
+
+.summary-card.updated-flash {
+    background-color: #e8f0fe; /* Flash azul suave al actualizar */
+    transform: scale(1.02);
+}
+
+.summary-name {
+    font-weight: 600;
+    color: #555;
+    font-size: 1rem;
+}
+
+.summary-number {
+    font-weight: 800;
+    font-size: 1.8rem;
+}
+
+/* --- SECCIÓN 2: HISTORIAL (Ajustes) --- */
+.history {
+    /* Quitamos alturas fijas antiguas */
+    min-height: 0; 
+    flex-grow: 1; /* Que ocupe el resto del espacio abajo */
+    max-height: 100%;
+}
+
+.history-list li {
+    /* Ajuste para que se vea bien en columna angosta */
+    grid-template-columns: auto 1fr;
+    gap: 1rem;
+    padding: 0.8rem;
+}
+
+.history-details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.history-ticket {
+    font-size: 2rem; /* Un poco más chico que antes para que quepa */
+}
+.history-service {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+.history-module {
+    font-size: 0.8rem;
+    color: #777;
+}
+
+/* RESPONSIVE: En pantallas verticales o tablets, volver a columna única */
+@media (max-width: 1024px) {
+    .kiosk-container {
+        grid-template-columns: 1fr;
+        height: auto;
+    }
+    .sidebar-right {
+        flex-direction: row; /* Poner resumen e historial lado a lado abajo */
+        height: 300px;
+    }
+}
+
 /* =========================================================
    NUEVO: ESTILOS PARA ATENCIÓN PREFERENCIAL (VIP)
    ========================================================= */
+
+/* 1. Cartel VIP */
 .vip-badge {
-    background-color: var(--rojo-uls); /* Usamos tu variable de rojo ULS */
+    background-color: var(--rojo-uls);
     color: var(--blanco-uls);
-    font-size: 1.8rem;               /* Texto grande y visible */
+    font-size: 3.5vh;      /* Compacto */
     font-weight: 800;
-    padding: 0.5rem 1.5rem;
-    border-radius: 50px;             /* Bordes redondeados estilo "pill" */
-    margin-bottom: 1.5rem;           /* Espacio para separarlo del número */
+    padding: 0.5vh 1.5vh;
+    border-radius: 50px;
+    margin: 0 0 1vh 0;     /* Solo margen abajo */
     text-transform: uppercase;
-    letter-spacing: 2px;
-    box-shadow: 0 4px 8px rgba(207, 20, 43, 0.4); /* Sombra rojiza suave */
-    animation: pulse-vip 1.5s infinite ease-in-out; /* Animación de latido */
-    border: 2px solid white;         /* Un borde blanco para resaltar */
+    box-shadow: 0 0.5vh 1vh rgba(207, 20, 43, 0.4);
+    animation: pulse-vip 1.5s infinite ease-in-out;
+    border: 2px solid white;
+    display: none;         /* JS lo activa */
+    flex-shrink: 0;        /* No dejar que lo aplasten */
 }
 
-/* Definimos una animación exclusiva para el VIP (suave y continua) */
+/* 2. Reducción automática de TODO el contenido cuando es VIP */
+.call-panel.is-vip .ticket-number {
+    font-size: 10vh !important;
+    line-height: 0.9;
+}
+
+.call-panel.is-vip .module-number {
+    font-size: 5vh !important;
+    margin-top: 0;
+}
+
+/* Achicar también la palabra "Módulo" */
+.call-panel.is-vip .module-number::before {
+    font-size: 2vh !important; /* Se achica para acompañar al número */
+    content: "Módulo";
+}
+
+.call-panel.is-vip .call-body {
+    justify-content: center;
+    gap: 0; /* Menos espacio entre elementos en modo VIP */
+}
+
 @keyframes pulse-vip {
     0% { transform: scale(1); }
-    50% { transform: scale(1.08); } /* Crece un 8% */
+    50% { transform: scale(1.05); } /* Latido más suave para no cortar bordes */
     100% { transform: scale(1); }
 }
-
 /* ========================================================= */
-
-.history { min-height: 200px; max-height: 40vh; }
-.history-header {
-    font-size: 1.2rem; padding: 0.5rem; text-align: center;
-    background-color: #444; color: var(--blanco-uls); border-radius: 8px 8px 0 0;
-}
+/* ESTILOS PARA EL HISTORIAL DE LLAMADOS */
 .history-list { list-style-type: none; padding: 0; margin: 0; overflow-y: auto; }
 .history-list li {
     display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center;
@@ -640,6 +787,7 @@ body {
     padding: 0.5rem 2rem;
     font-size: 1.2rem;
     font-weight: 500;
+    flex-shrink: 0;
 }
 
 .clock {
@@ -671,42 +819,69 @@ body {
 }
 
 /* ==========================================================================
-   5. ESTILOS PARA MÚLTIPLES PANELES DE LLAMADO
+   5. ESTILOS PARA MÚLTIPLES PANELES DE LLAMADO (MODO TV)
    ========================================================================== */
 .call-panel-container {
-    flex-grow: 1;
     display: flex;
-    gap: 1rem;
+    flex-direction: column;
+    gap: 1vh;     /* Espaciado dinámico */
+    height: 100%;   /* Llenar el contenedor padre */
     min-height: 0;
 }
 
 .call-panel-container .call-panel {
-    flex: 1; /* Cada panel ocupa el mismo espacio */
+    flex: 1;        /* 50% exacto */
     display: flex;
     flex-direction: column;
+    justify-content: center; /* Centrar verticalmente */
+    align-items: center;     /* Centrar horizontalmente */
+    overflow: hidden;        /* Cortar excesos */
+    min-height: 0;
+    padding: 0 1rem;         /* Padding lateral seguro */
+    position: relative;      /* Para posicionamiento absoluto si fuera necesario */
 }
 
-/* Ajustamos tamaños para que quepan dos paneles */
+/* Ajustes para encabezados en TV */
 .call-panel-container .call-header {
-    font-size: 2rem;
-    padding: 0.5rem;
+    font-size: 3.5vh;    /* Ligeramente más pequeño (antes 4vh) */
+    padding: 0;          /* QUITAMOS PADDING que robaba espacio */
+    margin-bottom: 1vh;  /* Espacio controlado hacia abajo */
+    white-space: nowrap;
+    flex-shrink: 0;      /* Prohibido encogerse */
+    line-height: 1.2;
+    width: 100%;
+    text-align: center;
 }
 
+/* --- CUERPO DEL TICKET (Centro) --- */
+.call-panel-container .call-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    flex-grow: 1; /* Ocupa el espacio disponible */
+}
+/* NÚMEROS GIGANTES DINÁMICOS */
 .call-panel-container .ticket-number {
-    font-size: 8rem;
+    font-size: 16vh; 
+    line-height: 0.9;   /* CLAVE: Apretar la altura de línea */
+    margin: 0;          /* Sin márgenes externos */
+    font-weight: 700;
 }
 
 .call-panel-container .module-number {
-    font-size: 5rem;
+    font-size: 7vh; 
+    line-height: 1;
+    margin-top: 0;      /* Pegado al número */
 }
 
 .call-panel-container .module-number::before {
-    font-size: 1.5rem;
-}
-
-.history {
-    min-height: 150px; /* Reducimos un poco la altura del historial */
-    max-height: 30vh;
+    content: "Módulo "; 
+    font-size: 2.5vh;
+    display: block;     /* Que ocupe su propia línea arriba del número */
+    line-height: 1;
+    margin-bottom: 0.5vh;
 }
 
 /* ==========================================================================

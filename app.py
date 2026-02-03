@@ -182,6 +182,27 @@ def _get_historial_data():
     } for t in historial]
     return historial_data
 
+#--- FUNCIÓN AUXILIAR PARA ESTADO DE SERVICIOS ---
+def _get_resumen_servicios():
+    """Obtiene el último ticket llamado (o en atención) de CADA servicio."""
+    servicios = Servicio.query.filter_by(visible_en_pantalla=True).all()
+    resumen = []
+    
+    for servicio in servicios:
+        # Buscamos el último ticket que haya sido llamado (no en espera)
+        ultimo_ticket = Ticket.query.filter(
+            Ticket.servicio_id == servicio.id,
+            Ticket.estado.in_(['en_atencion', 'finalizado', 'ausente'])
+        ).order_by(Ticket.hora_llamado.desc()).first()
+        
+        datos_ticket = {
+            'nombre_modulo': servicio.nombre_modulo,
+            'color_hex': servicio.color_hex,
+            'numero_ticket': ultimo_ticket.numero_ticket.split('-')[1] if ultimo_ticket else '--',
+            'id_servicio': servicio.id
+        }
+        resumen.append(datos_ticket)
+    return resumen
 
 # --- FUNCIÓN DE VALIDACIÓN DE RUT ---
 def validar_rut(rut_completo):
@@ -302,17 +323,18 @@ def create_app():
 
     @app.route('/')
     def pantalla_publica():
-        # Obtenemos los últimos 2 tickets que estén "en atención"
         llamados_actuales = Ticket.query.filter_by(estado='en_atencion').order_by(Ticket.hora_llamado.desc()).limit(2).all()
-
-        # Buscamos los últimos 4 tickets finalizados o en atención para el historial
-        historial = Ticket.query.filter(Ticket.estado.in_(['en_atencion', 'finalizado']))\
-                            .order_by(Ticket.hora_llamado.desc()).limit(4).all()
+        # Usamos la función auxiliar que ya tenías para historial
+        historial = Ticket.query.filter(Ticket.estado.in_(['en_atencion', 'finalizado'])).order_by(Ticket.hora_llamado.desc()).limit(4).all()
+    
+        # NUEVO: Obtenemos el resumen
+        resumen_servicios = _get_resumen_servicios()
 
         return render_template(
             'public_display.html',
             llamados=llamados_actuales,
-            historial=historial
+            historial=historial,
+            resumen_servicios=resumen_servicios
         )
 
     @app.route('/registro', methods=['GET', 'POST'])
@@ -928,7 +950,8 @@ def create_app():
                 }
                 payload = {
                     'llamado': datos_llamado,
-                    'historial': _get_historial_data()
+                    'historial': _get_historial_data(),
+                    'resumen': _get_resumen_servicios()
                 }
                 
                 socketio.emit('nuevo_llamado', payload, room='pantalla_publica')
@@ -980,7 +1003,8 @@ def create_app():
             }
             payload = {
                 'llamado': datos_llamado,
-                'historial': _get_historial_data()
+                'historial': _get_historial_data(),
+                'resumen': _get_resumen_servicios()
             }
             # Reenviamos el evento a la pantalla pública
             

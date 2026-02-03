@@ -36,11 +36,9 @@
         <div class="call-panel-container">
             {% for llamado in llamados %}
             <section class="call-panel" data-ticket-id="{{ llamado.id }}">
-                <div class="call-header fade-in">
-                    {{ llamado.servicio.nombre_modulo }}
-                </div>
+                <div class="call-header fade-in">{{ llamado.servicio.nombre_modulo }}</div>
                 <div class="call-body">
-                    <div class="vip-badge" style="display: none;">
+                    <div class="vip-badge" style="display: {{ 'block' if llamado.es_preferencial else 'none' }};">
                         Atención Preferencial
                     </div>
                     <div class="ticket-number fade-in" style="--ticket-color: {{ llamado.servicio.color_hex }}">
@@ -53,41 +51,52 @@
             </section>
             {% endfor %}
             
-            {# Rellenar con paneles vacíos si hay menos de 2 llamados #}
+            {# Rellenar vacíos #}
             {% for i in range(llamados|length, 2) %}
             <section class="call-panel is-empty" data-ticket-id="">
-                <div class="call-header fade-in">
-                    SISTEMA DE TURNOS
-                </div>
-                    <div class="call-body">
-                        <div class="vip-badge" style="display: none;">
-                        Atención Preferencial
-                    </div>
-                    <div class="ticket-number fade-in" style="--ticket-color: #333">
-                        ----
-                    </div>
-                    <div class="module-number fade-in" style="--ticket-color: #333">
-                        -
-                    </div>
+                <div class="call-header fade-in">SISTEMA DE TURNOS</div>
+                <div class="call-body">
+                    <div class="vip-badge" style="display: none;">Atención Preferencial</div>
+                    <div class="ticket-number fade-in" style="--ticket-color: #333">----</div>
+                    <div class="module-number fade-in" style="--ticket-color: #333">-</div>
                 </div>
             </section>
             {% endfor %}
         </div>
 
-        <section class="history">
-            <div class="history-header">Últimos Llamados</div>
-            <ul class="history-list">
-                {% for ticket in historial %}
-                <li class="fade-in">
-                    <span class="history-ticket" style="--ticket-color: {{ ticket.servicio.color_hex }}">{{ ticket.numero_ticket.split('-')[1] }}</span>
-                    <span class="history-service">{{ ticket.modulo_solicitado }}</span>
-                    <span class="history-module">Módulo {{ ticket.numero_meson }}</span>
-                </li>
-                {% else %}
-                <li class="no-history fade-in"><span>No hay llamados recientes.</span></li>
-                {% endfor %}
-            </ul>
-        </section>
+        <aside class="sidebar-right">
+            
+            <section class="service-summary">
+                <div class="sidebar-header">Estado Actual</div>
+                <div class="summary-grid" id="summary-grid">
+                    {% for serv in resumen_servicios %}
+                    <div class="summary-card" id="summary-service-{{ serv.id_servicio }}" style="border-left: 5px solid {{ serv.color_hex }};">
+                        <div class="summary-name">{{ serv.nombre_modulo }}</div>
+                        <div class="summary-number" style="color: {{ serv.color_hex }};">
+                            {{ serv.numero_ticket }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="history">
+                <div class="sidebar-header">Últimos Llamados</div>
+                <ul class="history-list">
+                    {% for ticket in historial %}
+                    <li class="fade-in">
+                        <span class="history-ticket" style="--ticket-color: {{ ticket.servicio.color_hex }}">{{ ticket.numero_ticket.split('-')[1] }}</span>
+                        <div class="history-details">
+                            <span class="history-service">{{ ticket.modulo_solicitado }}</span>
+                            <span class="history-module">Módulo {{ ticket.numero_meson }}</span>
+                        </div>
+                    </li>
+                    {% else %}
+                    <li class="no-history fade-in"><span>No hay llamados recientes.</span></li>
+                    {% endfor %}
+                </ul>
+            </section>
+        </aside>
     </main>
 {% endblock %}
 
@@ -98,6 +107,23 @@
         const overlay = document.getElementById('start-overlay');
         const audio = new Audio("{{ url_for('static', filename='sounds/alerta.mp3') }}");
         let callPanels = Array.from(document.querySelectorAll('.call-panel-container .call-panel'));
+        function updateServiceSummary(resumenData) {
+            if (!resumenData) return;
+        
+            resumenData.forEach(dato => {
+                // Buscamos la tarjeta por ID (construido con el ID del servicio)
+                const card = document.getElementById(`summary-service-${dato.id_servicio}`);
+                if (card) {
+                    const numberEl = card.querySelector('.summary-number');
+                    // Actualizamos número
+                    numberEl.textContent = dato.numero_ticket;
+                
+                    // Efecto visual de actualización
+                    card.classList.add('updated-flash');
+                    setTimeout(() => card.classList.remove('updated-flash'), 1000);
+                }
+            });
+        }
 
         // --- LÓGICA DEL RELOJ ---
         function actualizarReloj() {
@@ -143,13 +169,29 @@
             
             if (!esPrimeraConexion) {
                 console.log('Reconexión detectada. Recargando para sincronizar datos...');
-                window.location.reload();
+                // Opcional: Si tienes un punto rojo de desconexión, aquí lo pones verde de nuevo
+                let statusBadge = document.getElementById('connection-status');
+                if (statusBadge) statusBadge.style.backgroundColor = '#28a745';
             }
             esPrimeraConexion = false;
         });
         socket.on('connect_error', (err) => {
             console.error('EVENTO: ¡Error de conexión!', err);
         });
+        // --- LÓGICA DE DESCONEXIÓN ---
+        socket.on('disconnect', function() {
+            console.log('Desconectado del servidor...');
+            // Crear un punto rojo discreto si no existe
+            let statusBadge = document.getElementById('connection-status');
+            if (!statusBadge) {
+                statusBadge = document.createElement('div');
+                statusBadge.id = 'connection-status';
+                statusBadge.style.cssText = 'position:fixed; bottom:10px; right:10px; background:red; width:15px; height:15px; border-radius:50%; z-index:9999; box-shadow: 0 0 5px white;';
+                document.body.appendChild(statusBadge);
+            }
+            statusBadge.style.backgroundColor = 'red';
+        });
+
 
         // --- LÓGICA PARA ACTUALIZAR UN PANEL ESPECÍFICO ---
         function updatePanel(panel, data) {
@@ -161,22 +203,29 @@
 
             const ticketNumberEl = panel.querySelector('.ticket-number');
             ticketNumberEl.innerText = data.numero_ticket.split('-')[1];
-            ticketNumberEl.style.setProperty('--ticket-color', data.color_hex);
 
             const moduleNumberEl = panel.querySelector('.module-number');
             moduleNumberEl.innerText = data.numero_meson;
-            moduleNumberEl.style.setProperty('--ticket-color', data.color_hex);
 
-            // --- NUEVA LÓGICA VIP ---
+            // APLICAR SIEMPRE EL COLOR DEL SERVICIO
+            // Independiente de si es VIP o no, usamos la variable CSS
+            ticketNumberEl.style.setProperty('--ticket-color', data.color_hex);
+            moduleNumberEl.style.setProperty('--ticket-color', data.color_hex);
+        
+            // Removemos colores inline forzados anteriores (limpieza)
+            ticketNumberEl.style.removeProperty('color');
+            moduleNumberEl.style.removeProperty('color');
+
+            // --- LÓGICA VIP ---
             // Buscamos el cartel DENTRO de este panel específico
             const vipBadge = panel.querySelector('.vip-badge');
             
             if (data.es_preferencial) {
+                panel.classList.add('is-vip');
                 // Si es VIP: Mostramos cartel y ponemos números en rojo
                 if(vipBadge) vipBadge.style.display = 'block';
-                ticketNumberEl.style.color = '#dc3545'; // Rojo
-                moduleNumberEl.style.color = '#dc3545';
             } else {
+                panel.classList.remove('is-vip');
                 // Si es Normal: Ocultamos cartel y usamos el color del servicio
                 if(vipBadge) vipBadge.style.display = 'none';
                 // Restauramos el color original del servicio
@@ -289,6 +338,10 @@
             if (historialData) {
                 updateHistory(historialData);
             }
+
+            // 3. NUEVO: Actualizar Resumen Lateral
+            if (data.resumen) updateServiceSummary(data.resumen);
+
         });
 
         // --- LÓGICA PARA REACCIONAR A FINALIZACIÓN DE ATENCIÓN ---
@@ -305,6 +358,13 @@
                 updateHistory(data.historial);
             }
         });
+
+        // Ping cada 30 segundos para mantener la conexión activa
+        setInterval(() => {
+            if (socket.connected) {
+                socket.emit('ping_keep_alive');
+            }
+        }, 30000);
     });
 </script>
 {% endblock %}
