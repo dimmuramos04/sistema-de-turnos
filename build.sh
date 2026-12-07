@@ -2,17 +2,13 @@
 # exit on error
 set -o errexit
 
-echo "Instalando dependencias..."
+echo "1. Instalando dependencias..."
 pip install -r requirements.txt
 
-# Forzar un reinicio completo de la base de datos para limpiar el estado anterior
-echo "Limpiando y reiniciando la base de datos..."
-flask db downgrade base
-
-echo "Aplicando todas las migraciones desde cero..."
+echo "2. Aplicando migraciones (Solo cambios nuevos)..."
 flask db upgrade
 
-echo "Poblando la base de datos con datos iniciales..."
+echo "3. Verificando datos iniciales..."
 flask seed
 
 echo "Build finalizado correctamente."
