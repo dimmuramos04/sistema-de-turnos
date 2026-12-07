@@ -50,6 +50,7 @@ class Usuario(db.Model, UserMixin):
     rol = db.Column(db.String(50), nullable=False)
     modulo_asignado = db.Column(db.String(100), nullable=True)
     numero_meson = db.Column(db.Integer, nullable=True)
+    atiende_preferencial = db.Column(db.Boolean, default=False, nullable=False, server_default=db.false())
     @property
     def password(self):
         raise AttributeError('password is not a readable attribute')
@@ -115,6 +116,7 @@ class CrearUsuarioForm(FlaskForm):
     rol = SelectField('Rol', choices=[('staff', 'Staff (Atención)'), ('registrador', 'Registrador'), ('admin', 'Administrador')], validators=[DataRequired()])
     modulo_asignado = SelectField('Módulo Asignado', coerce=int, validators=[Optional()])
     numero_meson = IntegerField('Número de Mesón (solo para rol staff)', validators=[Optional()])
+    atiende_preferencial = BooleanField('¿Atiende tickets preferenciales?', default=False)
     submit = SubmitField('Crear Usuario')
 
 class EditarUsuarioForm(FlaskForm):
@@ -123,6 +125,7 @@ class EditarUsuarioForm(FlaskForm):
     rol = SelectField('Rol', choices=[('staff', 'Staff (Atención)'), ('registrador', 'Registrador'), ('admin', 'Administrador')], validators=[DataRequired()])
     modulo_asignado = SelectField('Módulo Asignado', coerce=int, validators=[Optional()])
     numero_meson = IntegerField('Número de Mesón (solo para rol staff)', validators=[Optional()])
+    atiende_preferencial = BooleanField('¿Atiende tickets preferenciales?', default=False)
     submit = SubmitField('Actualizar Usuario')
 
 class CrearServicioForm(FlaskForm):
@@ -660,6 +663,10 @@ def create_app():
                     if form.numero_meson.data is not None:
                         nuevo_usuario.numero_meson = form.numero_meson.data
 
+                    nuevo_usuario.atiende_preferencial = form.atiende_preferencial.data
+                else:
+                    nuevo_usuario.atiende_preferencial = False
+                
                 db.session.add(nuevo_usuario)
                 db.session.commit()
                 flash('Nuevo usuario creado exitosamente.', 'success')
@@ -704,8 +711,8 @@ def create_app():
         # Añadimos una opción para "Ninguno"
         form.modulo_asignado.choices.insert(0, (0, 'Ninguno'))
     
-        # Seleccionamos el módulo actual del usuario
-        if usuario_a_editar.modulo_asignado:
+        # Seleccionamos el módulo actual SOLO al abrir la página (GET), no al guardar (POST)
+        if request.method == 'GET' and usuario_a_editar.modulo_asignado:  # <--- CAMBIO 1 (se agregó: request.method == 'GET' and)
             servicio_actual = Servicio.query.filter_by(nombre_modulo=usuario_a_editar.modulo_asignado).first()
             if servicio_actual:
                 form.modulo_asignado.data = servicio_actual.id
@@ -729,9 +736,12 @@ def create_app():
 
                 if form.numero_meson.data is not None:
                     usuario_a_editar.numero_meson = form.numero_meson.data
+
+                usuario_a_editar.atiende_preferencial = form.atiende_preferencial.data
             else:
                 usuario_a_editar.modulo_asignado = None
                 usuario_a_editar.numero_meson = None
+                usuario_a_editar.atiende_preferencial = False
 
             db.session.commit()
             flash('Usuario actualizado exitosamente.', 'success')
@@ -895,17 +905,31 @@ def create_app():
         # ----------------------------------
         # Bucle infinito que se rompe solo cuando logramos tomar un ticket o no hay nadie
         while True:
-            # 1. Buscar el candidato más antiguo
-            ticket_candidato = Ticket.query.filter_by(
+            # 1. Buscar el candidato más antiguo según el perfil del funcionario
+            query_base = Ticket.query.filter_by(
                 modulo_solicitado=current_user.modulo_asignado,
                 estado='en_espera'
-            ).order_by(
-                Ticket.es_preferencial.desc(),
-                Ticket.hora_registro.asc()
-            ).first()
+            )
+
+            if current_user.atiende_preferencial:
+                # Prioriza preferenciales; si no hay ninguno, toma el normal más antiguo
+                ticket_candidato = query_base.order_by(
+                    Ticket.es_preferencial.desc().nullslast(),
+                    Ticket.hora_registro.asc()
+                ).first()
+            else:
+                # Ignora los preferenciales y busca solo tickets normales
+                ticket_candidato = query_base.filter(
+                    db.or_(Ticket.es_preferencial == False, Ticket.es_preferencial.is_(None))
+                ).order_by(
+                    Ticket.hora_registro.asc()
+                ).first()
 
             if not ticket_candidato:
-                flash("No hay más personas en espera.", "info")
+                if current_user.atiende_preferencial:
+                    flash("No hay más personas en espera.", "info")
+                else:
+                    flash("No hay más tickets normales en espera.", "info")
                 break # Salimos del bucle porque no hay nadie
 
             # 2. INTENTO DE RESERVA ATÓMICA (La Clave Mágica)
