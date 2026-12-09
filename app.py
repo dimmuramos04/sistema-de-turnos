@@ -418,10 +418,12 @@ def create_app():
                     
                     # Emitimos evento para paneles staff
                     datos_ticket = {
+                        'ticket_id': nuevo_ticket.id,
                         'numero_ticket': numero_ticket_str,
                         'modulo_solicitado': servicio.nombre_modulo,
                         'color_hex': servicio.color_hex,
-                        'hora_registro': nuevo_ticket.get_hora_chile(nuevo_ticket.hora_registro).isoformat()
+                        'hora_registro': nuevo_ticket.get_hora_chile(nuevo_ticket.hora_registro).isoformat(),
+                        'es_preferencial': bool(nuevo_ticket.es_preferencial)
                     }
                     socketio.emit('nuevo_ticket_registrado', datos_ticket, room=servicio.nombre_modulo)
 
@@ -563,8 +565,7 @@ def create_app():
             if count > 0:
                 promedio_minutos = int((total_segundos / count) / 60)
                 promedio_espera_str = f"{promedio_minutos} min"
-        # -----------------------------------------------------------------
-    
+        # -----------------------------------------------------------------        
         return render_template(
             'admin_dashboard.html', 
             tickets_hoy=tickets_hoy,
@@ -577,6 +578,51 @@ def create_app():
             sistema_abierto=sistema_esta_abierto()
         )
 
+    @app.route('/admin/atenciones_activas')
+    @login_required
+    @role_required('admin')
+    def admin_atenciones_activas():
+        ahora_chile = datetime.now(zona_horaria_chile).replace(tzinfo=None)
+
+        atenciones_raw = db.session.query(
+            Ticket,
+            Usuario.nombre_funcionario,
+            Servicio.color_hex
+        ).outerjoin(
+            Usuario, Ticket.atendido_por_id == Usuario.id
+        ).outerjoin(
+            Servicio, Ticket.servicio_id == Servicio.id
+        ).filter(
+            Ticket.estado == 'en_atencion'
+        ).order_by(
+            Ticket.hora_llamado.asc()
+        ).all()
+
+        atenciones_activas = []
+        for t, nombre_func, color_hex in atenciones_raw:
+            minutos = max(0, int((ahora_chile - t.hora_llamado).total_seconds() // 60)) if t.hora_llamado else 0
+            hora_llamado_str = t.hora_llamado.strftime('%H:%M') if t.hora_llamado else '--:--'
+            atenciones_activas.append({
+                'numero_ticket': t.numero_ticket,
+                'rut': t.rut_cliente,
+                'modulo': t.modulo_solicitado,
+                'color_hex': color_hex or '#6c757d',
+                'meson': t.numero_meson or 'N/A',
+                'funcionario': nombre_func or 'Sin asignar',
+                'es_preferencial': bool(t.es_preferencial),
+                'hora_llamado': hora_llamado_str,
+                'minutos': minutos
+            })
+
+        servicios = Servicio.query.order_by(Servicio.nombre_modulo.asc()).all()
+
+        return render_template(
+            'admin_atenciones_activas.html',
+            atenciones_activas=atenciones_activas,
+            servicios=servicios
+        )
+    
+    
     @app.route('/admin/reporte/tickets')
     @login_required
     @role_required('admin')
@@ -893,49 +939,46 @@ def create_app():
     @role_required('staff')
     @check_sistema_abierto
     def llamar_siguiente():
-        # Si el usuario ya está atendiendo a alguien, NO deja llamar a otro.
+        # 1. BLOQUEO POR USUARIO EN POSTGRESQL (serializa dobles clics del mismo funcionario)
+        db.session.query(Usuario).filter_by(id=current_user.id).with_for_update().first()  # <--- CAMBIO 1
+
+        # Ahora el chequeo es seguro: si hubo doble clic, la 2da petición llega aquí
+        # DESPUÉS del commit de la 1ra y detectará el ticket recién tomado.
         ticket_activo = Ticket.query.filter_by(
             atendido_por_id=current_user.id,
             estado='en_atencion'
         ).first()
 
         if ticket_activo:
-            flash(f"Error: Aún tienes el ticket {ticket_activo.numero_ticket} en atención. Debes finalizarlo primero.", "error")
+            db.session.rollback()  # <--- CAMBIO 2: libera el bloqueo del usuario
+            flash(f"Ya tienes el ticket {ticket_activo.numero_ticket} en atención. Debes finalizarlo primero.", "warning")
             return redirect(url_for('panel'))
-        # ----------------------------------
-        # Bucle infinito que se rompe solo cuando logramos tomar un ticket o no hay nadie
+
+        # Bucle que solo se repite si OTRO funcionario nos ganó el mismo ticket
         while True:
-            # 1. Buscar el candidato más antiguo según el perfil del funcionario
             query_base = Ticket.query.filter_by(
                 modulo_solicitado=current_user.modulo_asignado,
                 estado='en_espera'
             )
 
+            pref_expr = db.func.coalesce(Ticket.es_preferencial, False)
+
             if current_user.atiende_preferencial:
-                # Prioriza preferenciales; si no hay ninguno, toma el normal más antiguo
-                ticket_candidato = query_base.order_by(
-                    Ticket.es_preferencial.desc().nullslast(),
-                    Ticket.hora_registro.asc()
-                ).first()
+                orden_pref = pref_expr.desc()
             else:
-                # Ignora los preferenciales y busca solo tickets normales
-                ticket_candidato = query_base.filter(
-                    db.or_(Ticket.es_preferencial == False, Ticket.es_preferencial.is_(None))
-                ).order_by(
-                    Ticket.hora_registro.asc()
-                ).first()
+                orden_pref = pref_expr.asc()
+
+            ticket_candidato = query_base.order_by(
+                orden_pref,
+                Ticket.hora_registro.asc()
+            ).first()
 
             if not ticket_candidato:
-                if current_user.atiende_preferencial:
-                    flash("No hay más personas en espera.", "info")
-                else:
-                    flash("No hay más tickets normales en espera.", "info")
-                break # Salimos del bucle porque no hay nadie
+                db.session.rollback()  # <--- CAMBIO 3: libera el bloqueo si no hay nadie
+                flash("No hay más personas en espera.", "info")
+                break
 
-            # 2. INTENTO DE RESERVA ATÓMICA (La Clave Mágica)
-            # Intentamos actualizar el ticket SOLO SI su estado sigue siendo 'en_espera'.
-            # Si alguien (Bea) nos ganó el clic hace 1 milisegundo, el estado ya será 'en_atencion'
-            # y esta actualización afectará a 0 filas.
+            # 2. INTENTO DE RESERVA ATÓMICA
             filas_actualizadas = Ticket.query.filter(
                 Ticket.id == ticket_candidato.id,
                 Ticket.estado == 'en_espera'
@@ -946,19 +989,9 @@ def create_app():
                 'numero_meson': current_user.numero_meson
             }, synchronize_session=False)
 
-            db.session.commit()
-
             # 3. Verificamos si ganamos la carrera
-            if filas_actualizadas > 0:
-                # ¡Ganamos! Somos dueños del ticket, procedemos a notificar.
-                
-                # (Opcional) Limpiar ticket anterior si había uno colgado
-                Ticket.query.filter(
-                    Ticket.atendido_por_id == current_user.id,
-                    Ticket.estado == 'en_atencion',
-                    Ticket.id != ticket_candidato.id # Que no sea el que acabamos de tomar
-                ).update({'estado': 'finalizado',
-                          'hora_finalizado': datetime.now(zona_horaria_chile).replace(tzinfo=None)})
+            # IMPORTANTE: Solo hacemos commit si ganamos, para NO soltar el bloqueo FOR UPDATE antes de tiempo.
+            if filas_actualizadas > 0:  # <--- CAMBIO 4: el commit solo ocurre dentro del if
                 db.session.commit()
 
                 # --- Notificación por WebSockets ---
@@ -979,14 +1012,15 @@ def create_app():
                 }
                 
                 socketio.emit('nuevo_llamado', payload, room='pantalla_publica')
+                socketio.emit('ticket_removido', {
+                    'ticket_id': ticket_candidato.id
+                }, room=ticket_candidato.modulo_solicitado)
                 
                 flash(f"Llamando al ticket {ticket_candidato.numero_ticket}", "success")
-                break # ¡Misión cumplida, salimos del bucle!
-            
+                break
             else:
-                # Alguien nos ganó el clic justo en este milisegundo.
-                # No hacemos nada y dejamos que el "while True" repita el proceso
-                # para buscar el SIGUIENTE ticket disponible.
+                # Otro funcionario ganó ese ticket: refrescamos sesión sin soltar nuestro bloqueo FOR UPDATE
+                db.session.expire_all()
                 continue
 
         return redirect(url_for('panel'))

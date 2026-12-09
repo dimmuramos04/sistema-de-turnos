@@ -8,6 +8,11 @@
             .alert { padding: 15px; border-radius: 4px; margin-bottom: 10px; }
             .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
             .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+            .live-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.5rem; }
+            .live-table th, .live-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eee; }
+            .live-table th { color: #555; font-weight: 600; background-color: #f8f9fa; }
+            .badge-alerta { background-color: #f8d7da; color: #721c24; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
+            .badge-pref-mini { background-color: #d4edda; color: #155724; padding: 2px 6px; border-radius: 8px; font-size: 0.75rem; font-weight: bold; margin-left: 4px; }
         </style>
         <div class="admin-nav">
             <!-- Botón Interruptor -->
@@ -37,24 +42,36 @@
                 <a href="{{ url_for('descargar_reporte_tickets') }}" class="btn-secondary">Descargar Reporte (CSV)</a>
             </div>
 
-            <div style="margin-bottom: 1.5rem; display: flex;"> 
+            <div style="margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 1.5rem;"> 
                 
+                <!-- Tarjeta 1: Tickets Activos -->
                 <a href="{{ url_for('admin_gestionar_tickets') }}" style="text-decoration: none; width: 100%; max-width: 300px;">
-                    
-                    <div class="stat-card" style="border-left-color: #ffc107; text-align: center; transition: transform 0.2s ease;" 
+                    <div class="stat-card" style="border-left-color: #ffc107; text-align: center; height: 100%; box-sizing: border-box; transition: transform 0.2s ease;" 
                          onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 8px 15px rgba(0,0,0,0.1)'" 
                          onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
-                        
                         <i class="fas fa-tasks" style="font-size: 2.5rem; color: #ffc107; margin-bottom: 0.5rem; display: block;"></i>
-                        
                         <h3 style="margin-bottom: 0.5rem; color: #333;">Tickets Activos</h3>
-                        
                         <p style="font-size: 0.9rem; font-weight: normal; color: #666; margin-bottom: 1rem;">
                             Corregir errores de flujo
                         </p>
-                        
                         <span style="background-color: #ffc107; color: #000; padding: 0.5rem 1.5rem; border-radius: 4px; font-weight: bold; font-size: 0.9rem; display: inline-block;">
                             GESTIONAR
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Tarjeta 2: Atenciones en Curso -->
+                <a href="{{ url_for('admin_atenciones_activas') }}" style="text-decoration: none; width: 100%; max-width: 300px;">
+                    <div class="stat-card" style="border-left-color: #28a745; text-align: center; height: 100%; box-sizing: border-box; transition: transform 0.2s ease;" 
+                         onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 8px 15px rgba(0,0,0,0.1)'" 
+                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
+                        <i class="fas fa-headset" style="font-size: 2.5rem; color: #28a745; margin-bottom: 0.5rem; display: block;"></i>
+                        <h3 style="margin-bottom: 0.5rem; color: #333;">Atenciones en Curso</h3>
+                        <p style="font-size: 0.9rem; font-weight: normal; color: #666; margin-bottom: 1rem;">
+                            {{ tickets_en_atencion }} funcionario(s) atendiendo
+                        </p>
+                        <span style="background-color: #28a745; color: #fff; padding: 0.5rem 1.5rem; border-radius: 4px; font-weight: bold; font-size: 0.9rem; display: inline-block;">
+                            VER DETALLE
                         </span>
                     </div>
                 </a>

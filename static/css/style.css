@@ -900,33 +900,37 @@ body {
 @media (max-width: 768px) {
     /* Ajustes Generales para Móviles */
     body {
-        height: auto; /* Permitir scroll natural en vez de forzar el alto de pantalla */
+        height: auto;
         min-height: 100vh;
+        width: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
     }
 
     /* --- Admin Dashboard --- */
     .admin-body {
-        display: block; /* Quitar flex para evitar scroll interno complicado en móvil */
+        display: block;
         height: auto;
     }
-    
+
     .admin-nav {
-        flex-direction: column; /* Menú vertical */
+        flex-direction: column;
         padding: 1rem;
     }
-    
+
     .admin-nav form {
         width: 100%;
         margin-bottom: 1rem;
     }
-    
+
     .admin-nav form button {
         width: 100%;
         margin: 0;
     }
-    
+
     .nav-item {
         width: 100%;
+        box-sizing: border-box;
         text-align: center;
         padding: 1rem;
         border-bottom: 1px solid #ddd;
@@ -938,31 +942,30 @@ body {
     }
 
     .stats-grid {
-        grid-template-columns: 1fr; /* Tarjetas de estadística una debajo de otra */
+        grid-template-columns: 1fr;
     }
 
-    /* --- Tablas (Usuarios y Servicios) --- */
+    /* --- Tablas (Usuarios, Servicios y Monitor) --- */
     .user-table {
         display: block;
-        overflow-x: auto; /* Scroll horizontal para tablas si son muy anchas */
+        overflow-x: auto;
         white-space: nowrap;
     }
 
-    /* --- Formularios (Registro, Login, etc) --- */
+    /* --- Formularios (Registro, Login, etc.) --- */
     .form-container {
-        margin: 1rem; /* Menos margen externo */
-        padding: 1.5rem; /* Menos padding interno */
-        width: auto; /* Ancho automático para no desbordar */
+        margin: 1rem;
+        padding: 1.5rem;
+        width: auto;
     }
-    
-    /* Ajuste del encabezado azul dentro del formulario */
+
     .main-header-form {
         margin: -1.5rem -1.5rem 1.5rem -1.5rem;
     }
 
-    /* --- Ajuste del Header de Usuario Logueado (.panel-header) --- */
+    /* --- Header de Usuario Logueado --- */
     .panel-header {
-        flex-direction: column; /* Apilar verticalmente: Saludo arriba, botones abajo */
+        flex-direction: column;
         text-align: center;
         gap: 1rem;
         padding: 1rem;
@@ -970,54 +973,88 @@ body {
 
     .header-actions {
         width: 100%;
-        flex-direction: column; /* Botones uno debajo del otro */
+        flex-direction: column;
         gap: 0.5rem;
     }
 
-    .header-actions .btn, 
-    .header-actions .btn-secondary, 
+    .header-actions .btn,
+    .header-actions .btn-secondary,
     .header-actions .btn-logout {
-        width: 100%; /* Botones ocupan todo el ancho para ser fáciles de tocar */
+        width: 100%;
         display: block;
         box-sizing: border-box;
         margin: 0;
     }
 
+    /* --- Panel Staff en celular --- */
+    .panel-container {
+        margin: 0.75rem;
+    }
+
+    .panel-main {
+        flex-direction: column;
+    }
+
+    .call-section {
+        border-right: none;
+        border-bottom: 1px solid var(--gris-claro);
+    }
+
     /* --- Botones grandes en celular --- */
     .action-buttons-container {
         display: flex;
-        flex-direction: column; /* Botones uno debajo del otro */
+        flex-direction: column;
         gap: 10px;
     }
 
     .btn-action {
-        width: 100%;         /* Que ocupen todo el ancho */
-        margin: 0 0 10px 0;  /* Margen abajo en vez de al lado */
-        justify-content: center; /* Texto e icono centrados */
-        padding: 15px;       /* Más gorditos para el dedo */
+        width: 100%;
+        margin: 0 0 10px 0;
+        justify-content: center;
+        padding: 15px;
     }
-}
 
-@media (max-width: 768px) {
-    /* Achicamos el número gigante en celulares */
+    /* --- Mantener compactos los botones dentro de tablas en celular --- */
+    .user-table .btn-action {
+        width: auto;
+        padding: 8px 12px;
+        font-size: 0.85rem;
+        margin: 0 4px 0 0;
+    }
+
+    /* --- Botones parejos en Atenciones en Curso --- */
+    .monitor-actions {
+        width: 100%;
+    }
+
+    .monitor-actions a {
+        width: 100%;
+        box-sizing: border-box;
+        margin: 0;
+    }
+
+    /* --- Vista de Éxito (QR) en celular --- */
     .ticket-display-large {
-        font-size: 3.5rem; /* Antes era 5rem */
+        font-size: 3.5rem;
     }
 
-    /* Achicamos un poco el título */
     .success-title {
         font-size: 1.5rem;
     }
 
-    /* Ajustamos el QR para pantallas muy angostas */
     .qr-image {
         width: 150px;
         height: 150px;
     }
-    
-    /* Aseguramos que el botón no toque los bordes de la pantalla */
+
     .btn-new-record {
-        width: 90%; /* Ocupa casi todo el ancho */
+        width: 90%;
+    }
+
+    /* --- Botón de registro en celular --- */
+    .btn-registro-submit {
+        font-size: 1.1rem;
+        padding: 1rem;
     }
 }
 

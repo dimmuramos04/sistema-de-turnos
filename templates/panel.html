@@ -63,30 +63,61 @@
                 <h4>Llamar al siguiente turno para:</h4>
                 <h2>{{ current_user.modulo_asignado }}</h2>
     
-                <form action="{{ url_for('llamar_siguiente') }}" method="post">
-        
+                <form id="form-llamar-siguiente" action="{{ url_for('llamar_siguiente') }}" method="post">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        
-                    <button type="submit" class="btn-action finish" style="width: 100%; padding: 1.5rem; font-size: 1.5rem;">
+                    <button type="submit" id="btn-llamar-siguiente" class="btn-action finish" style="width: 100%; padding: 1.5rem; font-size: 1.5rem;">
                         Llamar Siguiente
                     </button>
-        
                 </form>
             {% endif %}
         </div>
 
+        {% set tickets_preferenciales = tickets_en_espera | selectattr('es_preferencial') | list %}
+        {% set tickets_normales = tickets_en_espera | rejectattr('es_preferencial') | list %}
+
         <div class="queue-section">
             <h4>Personas en espera:</h4>
-            <ul class="waiting-list">
-                {% for ticket in tickets_en_espera %}
-                <li>
-                    <span class="ticket-name">{{ ticket.numero_ticket }}</span>
-                    <span class="ticket-time" data-isodate="{{ ticket.get_hora_chile(ticket.hora_registro).isoformat() }}"></span>
-                </li>
-                {% else %}
-                <li class="no-tickets">No hay nadie en espera.</li>
-                {% endfor %}
-            </ul>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                
+                <div>
+                    <h5 style="margin-bottom: 10px;">
+                        Normales (<span id="count-normales">{{ tickets_normales | length }}</span>)
+                        {% if not current_user.atiende_preferencial %}
+                            <small style="opacity: 0.75;">· Tu prioridad</small>
+                        {% endif %}
+                    </h5>
+                    <ul class="waiting-list" id="lista-normales">
+                        {% for ticket in tickets_normales %}
+                        <li data-ticket-id="{{ ticket.id }}">
+                            <span class="ticket-name">{{ ticket.numero_ticket }}</span>
+                            <span class="ticket-time" data-isodate="{{ ticket.get_hora_chile(ticket.hora_registro).isoformat() }}"></span>
+                        </li>
+                        {% else %}
+                        <li class="no-tickets">Sin tickets normales.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div>
+                    <h5 style="margin-bottom: 10px;">
+                        Preferenciales (<span id="count-preferenciales">{{ tickets_preferenciales | length }}</span>)
+                        {% if current_user.atiende_preferencial %}
+                            <small style="opacity: 0.75;">· Tu prioridad</small>
+                        {% endif %}
+                    </h5>
+                    <ul class="waiting-list" id="lista-preferenciales">
+                        {% for ticket in tickets_preferenciales %}
+                        <li data-ticket-id="{{ ticket.id }}">
+                            <span class="ticket-name">{{ ticket.numero_ticket }}</span>
+                            <span class="ticket-time" data-isodate="{{ ticket.get_hora_chile(ticket.hora_registro).isoformat() }}"></span>
+                        </li>
+                        {% else %}
+                        <li class="no-tickets">Sin tickets preferenciales.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+            </div>
         </div>
     </div>
 </div>
@@ -122,23 +153,75 @@
 
         socket.on('nuevo_ticket_registrado', function(data) {
             console.log('Nuevo ticket recibido para este módulo:', data);
-            var ul = document.querySelector('.waiting-list');
+
+            var esPreferencial = Boolean(data.es_preferencial);
+            var ulId = esPreferencial ? 'lista-preferenciales' : 'lista-normales';
+            var countId = esPreferencial ? 'count-preferenciales' : 'count-normales';
+
+            var ul = document.getElementById(ulId);
             var noTickets = ul.querySelector('.no-tickets');
             if (noTickets) {
                 ul.removeChild(noTickets);
             }
+
             var li = document.createElement('li');
+            li.dataset.ticketId = data.ticket_id;
+
             var spanName = document.createElement('span');
             spanName.className = 'ticket-name';
             spanName.textContent = data.numero_ticket;
+
             var spanTime = document.createElement('span');
             spanTime.className = 'ticket-time';
-            // Formateamos la hora del nuevo ticket que llega por socket
             spanTime.textContent = formatTime(data.hora_registro);
+
             li.appendChild(spanName);
             li.appendChild(spanTime);
             ul.appendChild(li);
+
+            var countSpan = document.getElementById(countId);
+            if (countSpan) {
+                countSpan.textContent = parseInt(countSpan.textContent, 10) + 1;
+            }
         });
+
+        socket.on('ticket_removido', function(data) {
+            var li = document.querySelector('li[data-ticket-id="' + data.ticket_id + '"]');
+            if (!li) return;
+
+            var ul = li.parentElement;
+            ul.removeChild(li);
+
+            var restantes = ul.querySelectorAll('li:not(.no-tickets)').length;
+            var esPreferencial = (ul.id === 'lista-preferenciales');
+            var countId = esPreferencial ? 'count-preferenciales' : 'count-normales';
+            var countSpan = document.getElementById(countId);
+            if (countSpan) {
+                countSpan.textContent = restantes;
+            }
+
+            if (restantes === 0) {
+                var emptyLi = document.createElement('li');
+                emptyLi.className = 'no-tickets';
+                emptyLi.textContent = esPreferencial ? 'Sin tickets preferenciales.' : 'Sin tickets normales.';
+                ul.appendChild(emptyLi);
+            }
+        });
+
+        var formLlamar = document.getElementById('form-llamar-siguiente');
+        if (formLlamar) {
+            formLlamar.addEventListener('submit', function(e) {
+                var btn = document.getElementById('btn-llamar-siguiente');
+                if (btn.disabled) {
+                    e.preventDefault();
+                    return;
+                }
+                btn.disabled = true;
+                btn.textContent = 'Llamando...';
+                btn.style.opacity = '0.7';
+                btn.style.cursor = 'not-allowed';
+            });
+        }
     });
 </script>
 {% endblock %}
