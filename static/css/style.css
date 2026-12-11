@@ -756,6 +756,16 @@ body {
     background-color: #f8f9fa;
     transform: scale(1.05);
 }
+/* Botón principal del formulario de registro (Escritorio) */
+.btn-registro-submit {
+    width: 100%;
+    margin: 1rem 0 0 0;
+    padding: 1.25rem 1rem;
+    font-size: 1.35rem;
+    box-sizing: border-box;
+    white-space: normal;
+    text-align: center;
+}
 /* -------------------- B. Mensajes Flash -------------------- */
 .flash-message {
     padding: 1rem; margin-top: 1.5rem; border-radius: 4px; text-align: center;
@@ -1053,8 +1063,9 @@ body {
 
     /* --- Botón de registro en celular --- */
     .btn-registro-submit {
-        font-size: 1.1rem;
-        padding: 1rem;
+        font-size: 1.05rem;
+        padding: 1rem 0.75rem;
+        line-height: 1.3;
     }
 }
 
