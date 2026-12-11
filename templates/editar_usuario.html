@@ -28,20 +28,44 @@
             {{ form.rol.label }}
             {{ form.rol(class='form-control') }}
         </div>
-        <div class="form-group">
-            {{ form.modulo_asignado.label }}
-            {{ form.modulo_asignado(class='form-control') }}
-        </div>
-        <div class="form-group">
-            {{ form.numero_meson.label }}
-            {{ form.numero_meson(class='form-control', value=usuario.numero_meson or '') }}
-        </div>
-        <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 15px;">
-            {{ form.atiende_preferencial(style="width: auto; margin: 0; cursor: pointer;") }}
-            {{ form.atiende_preferencial.label(style="margin: 0; cursor: pointer;") }}
+        <!-- Campos exclusivos para el rol staff -->
+        <div id="campos-staff">
+            <div class="form-group">
+                {{ form.modulo_asignado.label }}
+                {{ form.modulo_asignado(class='form-control') }}
+            </div>
+            <div class="form-group">
+                {{ form.numero_meson.label }}
+                {{ form.numero_meson(class='form-control') }}
+            </div>
+            <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 15px;">
+                {{ form.atiende_preferencial(style="width: auto; margin: 0; cursor: pointer;") }}
+                {{ form.atiende_preferencial.label(style="margin: 0; cursor: pointer;") }}
+            </div>
         </div>
         {{ form.submit(class='btn-submit') }}
     </form>
     <a href="{{ url_for('gestionar_usuarios') }}" class="link-volver">Volver a la lista</a>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        const rolSelect = document.getElementById('rol');
+        const camposStaff = document.getElementById('campos-staff');
+
+        function toggleCamposStaff() {
+            if (rolSelect.value === 'staff') {
+                camposStaff.style.display = 'block';
+            } else {
+                camposStaff.style.display = 'none';
+            }
+        }
+
+        // Oculta o muestra según el rol actual del usuario al abrir la página
+        toggleCamposStaff();
+        rolSelect.addEventListener('change', toggleCamposStaff);
+    });
+</script>
 {% endblock %}

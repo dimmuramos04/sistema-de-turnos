@@ -269,7 +269,14 @@ body {
 }
 
 /* -------------------- B. Formularios -------------------- */
-.form-body { background-color: var(--gris-claro); }
+.form-body {
+    background-color: var(--gris-claro);
+    height: auto;
+    min-height: 100vh;
+    width: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
 .form-container {
     max-width: 600px; margin: 2rem auto; padding: 2rem;
     background: var(--blanco-uls); border-radius: 8px;
