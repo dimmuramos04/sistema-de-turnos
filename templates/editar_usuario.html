@@ -18,22 +18,30 @@
         {{ form.hidden_tag() }}
         <div class="form-group">
             {{ form.username.label }}
-            {{ form.username(class='form-control') }}
+            {% if current_user.rol == 'admin' %}
+                {{ form.username(class='form-control') }}
+            {% else %}
+                {{ form.username(class='form-control', readonly=True, style='background-color: #e9ecef; cursor: not-allowed;') }}
+            {% endif %}
         </div>
+        {% if current_user.rol == 'admin' %}
         <div class="form-group">
             {{ form.password.label }}
             {{ form.password(class='form-control') }}
         </div>
-        <div class="form-group">
+        {% endif %}
+        <div class="form-group" {% if current_user.rol == 'coordinador' %}style="display: none;"{% endif %}>
             {{ form.rol.label }}
             {{ form.rol(class='form-control') }}
         </div>
+        <!-- Módulo asignado: solo editable por admin -->
+        <div id="campo-modulo" class="form-group" {% if current_user.rol != 'admin' %}style="display: none;"{% endif %}>
+            {{ form.modulo_asignado.label }}
+            {{ form.modulo_asignado(class='form-control') }}
+        </div>
+
         <!-- Campos exclusivos para el rol staff -->
         <div id="campos-staff">
-            <div class="form-group">
-                {{ form.modulo_asignado.label }}
-                {{ form.modulo_asignado(class='form-control') }}
-            </div>
             <div class="form-group">
                 {{ form.numero_meson.label }}
                 {{ form.numero_meson(class='form-control') }}
@@ -53,19 +61,26 @@
 <script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
         const rolSelect = document.getElementById('rol');
+        const campoModulo = document.getElementById('campo-modulo');
         const camposStaff = document.getElementById('campos-staff');
+        const esAdmin = {{ 'true' if current_user.rol == 'admin' else 'false' }};
 
-        function toggleCamposStaff() {
-            if (rolSelect.value === 'staff') {
-                camposStaff.style.display = 'block';
-            } else {
-                camposStaff.style.display = 'none';
+        function toggleCampos() {
+            const rol = rolSelect.value;
+
+            // Mesón y preferencial: solo para staff (ocultos para registrador, admin y coordinadores)
+            camposStaff.style.display = (rol === 'staff') ? 'block' : 'none';
+
+            // Módulo asignado: solo visible para el admin cuando el rol pertenece a una unidad
+            if (esAdmin && campoModulo) {
+                const rolesConModulo = ['staff', 'coordinador', 'coordinador_registro'];
+                campoModulo.style.display = rolesConModulo.includes(rol) ? 'block' : 'none';
             }
         }
 
         // Oculta o muestra según el rol actual del usuario al abrir la página
-        toggleCamposStaff();
-        rolSelect.addEventListener('change', toggleCamposStaff);
+        toggleCampos();
+        rolSelect.addEventListener('change', toggleCampos);
     });
 </script>
 {% endblock %}

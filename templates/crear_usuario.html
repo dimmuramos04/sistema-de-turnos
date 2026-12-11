@@ -29,12 +29,14 @@
             {{ form.rol(class='form-control') }}
         </div>
 
+        <!-- Módulo asignado: aplica para staff y coordinadores -->
+        <div id="campo-modulo" class="form-group">
+            {{ form.modulo_asignado.label }}
+            {{ form.modulo_asignado(class='form-control') }}
+        </div>
+
         <!-- Campos exclusivos para el rol staff -->
         <div id="campos-staff">
-            <div class="form-group">
-                {{ form.modulo_asignado.label }}
-                {{ form.modulo_asignado(class='form-control') }}
-            </div>
             <div class="form-group">
                 {{ form.numero_meson.label }}
                 {{ form.numero_meson(class='form-control') }}
@@ -55,19 +57,20 @@
 <script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
         const rolSelect = document.getElementById('rol');
+        const campoModulo = document.getElementById('campo-modulo');
         const camposStaff = document.getElementById('campos-staff');
 
-        function toggleCamposStaff() {
-            if (rolSelect.value === 'staff') {
-                camposStaff.style.display = 'block';
-            } else {
-                camposStaff.style.display = 'none';
-            }
+        function toggleCampos() {
+            const rol = rolSelect.value;
+            const rolesConModulo = ['staff', 'coordinador', 'coordinador_registro'];
+
+            campoModulo.style.display = rolesConModulo.includes(rol) ? 'block' : 'none';
+            camposStaff.style.display = (rol === 'staff') ? 'block' : 'none';
         }
 
         // Evalúa el rol inicial al abrir la página y cada vez que se cambia la selección
-        toggleCamposStaff();
-        rolSelect.addEventListener('change', toggleCamposStaff);
+        toggleCampos();
+        rolSelect.addEventListener('change', toggleCampos);
     });
 </script>
 {% endblock %}

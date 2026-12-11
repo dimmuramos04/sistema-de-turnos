@@ -12,14 +12,24 @@
         .badge-pref.no { background-color: #e2e3e5; color: #383d41; }
     </style>
     <div class="panel-header">
-        <h3>Panel de Administración</h3>
+        <h3>
+            {% if current_user.rol == 'admin' %}
+                Panel de Administración
+            {% else %}
+                Gestión de Unidad: {{ current_user.modulo_asignado }}
+            {% endif %}
+        </h3>
         <a href="{{ url_for('logout') }}" class="btn-logout">Cerrar Sesión</a>
     </div>
     <div class="admin-body">
         <div class="admin-nav">
-            <a href="{{ url_for('admin_dashboard') }}" class="nav-item">Dashboard</a>
+            {% if current_user.rol == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-item">Dashboard</a>
+            {% endif %}
             <a href="{{ url_for('gestionar_usuarios') }}" class="nav-item active">Gestión de Usuarios</a>
-            <a href="{{ url_for('gestionar_servicios') }}" class="nav-item">Gestión de Servicios</a>
+            {% if current_user.rol == 'admin' %}
+                <a href="{{ url_for('gestionar_servicios') }}" class="nav-item">Gestión de Servicios</a>
+            {% endif %}
         </div>
         <div class="admin-content">
             {% with messages = get_flashed_messages(with_categories=true) %}
@@ -31,9 +41,11 @@
                     </div>
                 {% endif %}
             {% endwith %}
+            {% if current_user.rol == 'admin' %}
             <div class="toolbar">
                 <a href="{{ url_for('crear_usuario') }}" class="btn-add">Añadir Nuevo Usuario</a>
             </div>
+            {% endif %}
             <table class="user-table">
                 <thead>
                     <tr>
@@ -65,10 +77,12 @@
                         </td>
                         <td class="acciones">
                             <a href="{{ url_for('editar_usuario', user_id=usuario.id) }}" class="btn-action edit">Editar</a>
+                            {% if current_user.rol == 'admin' %}
                             <form action="{{ url_for('eliminar_usuario', user_id=usuario.id) }}" method="post" onsubmit="return confirm('¿Estás seguro de que quieres eliminar a este usuario?');" style="display: inline;">
                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <button type="submit" class="btn-action delete">Eliminar</button>
                             </form>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}

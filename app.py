@@ -6,7 +6,7 @@ from flask import Flask, config, render_template, request, redirect, url_for, fl
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import relationship, aliased
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import func
+from sqlalchemy import func, or_, and_
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -113,7 +113,7 @@ class AccionForm(FlaskForm):
 class CrearUsuarioForm(FlaskForm):
     username = StringField('Nombre de Funcionario', validators=[DataRequired()])
     password = PasswordField('Contraseña', validators=[DataRequired()])
-    rol = SelectField('Rol', choices=[('staff', 'Staff (Atención)'), ('registrador', 'Registrador'), ('admin', 'Administrador')], validators=[DataRequired()])
+    rol = SelectField('Rol', choices=[('staff', 'Staff (Atención)'), ('registrador', 'Registrador'), ('admin', 'Administrador'), ('coordinador', 'Coordinador de Unidad (Solo Staff)'), ('coordinador_registro', 'Coordinador con Registro (Staff y Registrador)')], validators=[DataRequired()])
     modulo_asignado = SelectField('Módulo Asignado', coerce=int, validators=[Optional()])
     numero_meson = IntegerField('Número de Mesón (solo para rol staff)', validators=[Optional()])
     atiende_preferencial = BooleanField('¿Atiende tickets preferenciales?', default=False)
@@ -122,7 +122,7 @@ class CrearUsuarioForm(FlaskForm):
 class EditarUsuarioForm(FlaskForm):
     username = StringField('Nombre de Funcionario', validators=[DataRequired()])
     password = PasswordField('Nueva Contraseña (dejar en blanco para no cambiar)')
-    rol = SelectField('Rol', choices=[('staff', 'Staff (Atención)'), ('registrador', 'Registrador'), ('admin', 'Administrador')], validators=[DataRequired()])
+    rol = SelectField('Rol', choices=[('staff', 'Staff (Atención)'), ('registrador', 'Registrador'), ('admin', 'Administrador'), ('coordinador', 'Coordinador de Unidad (Solo Staff)'), ('coordinador_registro', 'Coordinador con Registro (Staff y Registrador)')], validators=[DataRequired()])
     modulo_asignado = SelectField('Módulo Asignado', coerce=int, validators=[Optional()])
     numero_meson = IntegerField('Número de Mesón (solo para rol staff)', validators=[Optional()])
     atiende_preferencial = BooleanField('¿Atiende tickets preferenciales?', default=False)
@@ -305,16 +305,16 @@ def create_app():
         app.logger.info('Sistema de Turnos iniciado')
 
 
-    def role_required(role):
+    def role_required(*roles):
         def decorator(f):
             @wraps(f)
             def decorated_function(*args, **kwargs):
                 if not current_user.is_authenticated:
                     flash("Su sesión ha expirado. Por favor ingrese nuevamente.", "error")
                     return redirect(url_for('login'))
-                
-                if current_user.rol != role:
-                    flash(f"Acceso denegado. Se requiere el rol de '{role}'.", "error")
+
+                if current_user.rol not in roles:
+                    flash("Acceso denegado. No tienes permisos para esta sección.", "error")
                     return redirect(url_for('pantalla_publica'))
                 return f(*args, **kwargs)
             return decorated_function
@@ -497,8 +497,10 @@ def create_app():
                     return redirect(url_for('admin_dashboard'))
                 if usuario.rol == 'staff':
                     return redirect(url_for('panel'))
-                elif usuario.rol == 'registrador':
+                if usuario.rol == 'registrador':
                     return redirect(url_for('registro'))
+                elif usuario.rol in ('coordinador', 'coordinador_registro'):
+                    return redirect(url_for('gestionar_usuarios'))
                 else:
                     # Si en el futuro hay más roles, los mandamos a la página principal
                     return redirect(url_for('pantalla_publica'))
@@ -700,24 +702,30 @@ def create_app():
                 )
                 nuevo_usuario.password = form.password.data
 
-                if nuevo_usuario.rol == 'staff':
-                    # Obtenemos el nombre del servicio a partir del ID seleccionado
+                # 1. Módulo asignado: aplica para staff y ambos tipos de coordinador
+                if nuevo_usuario.rol in ('staff', 'coordinador', 'coordinador_registro'):
                     servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data)
                     if servicio_seleccionado:
                         nuevo_usuario.modulo_asignado = servicio_seleccionado.nombre_modulo
-                
+                    else:
+                        nuevo_usuario.modulo_asignado = None
+                else:
+                    nuevo_usuario.modulo_asignado = None
+
+                # 2. Mesón y preferencial: siguen siendo exclusivos de staff
+                if nuevo_usuario.rol == 'staff':
                     if form.numero_meson.data is not None:
                         nuevo_usuario.numero_meson = form.numero_meson.data
-
                     nuevo_usuario.atiende_preferencial = form.atiende_preferencial.data
                 else:
+                    nuevo_usuario.numero_meson = None
                     nuevo_usuario.atiende_preferencial = False
-                
+
                 db.session.add(nuevo_usuario)
                 db.session.commit()
                 flash('Nuevo usuario creado exitosamente.', 'success')
                 return redirect(url_for('gestionar_usuarios'))
-            
+
         return render_template('crear_usuario.html', form=form)
 
     @app.route('/admin/eliminar_usuario/<int:user_id>', methods=['POST'])
@@ -742,49 +750,85 @@ def create_app():
 
     @app.route('/admin/editar_usuario/<int:user_id>', methods=['GET', 'POST'])
     @login_required
-    @role_required('admin')
+    @role_required('admin', 'coordinador', 'coordinador_registro')
     def editar_usuario(user_id):
         usuario_a_editar = db.session.get(Usuario, user_id)
         if not usuario_a_editar:
             flash('Usuario no encontrado.', 'error')
             return redirect(url_for('gestionar_usuarios'))
-    
+
+        es_coord = (current_user.rol == 'coordinador')
+        es_coord_reg = (current_user.rol == 'coordinador_registro')
+        es_algun_coord = es_coord or es_coord_reg
+
+        # --- CANDADO 1: Validar que el usuario pertenezca al área del encargado ---
+        if es_coord:
+            if not (usuario_a_editar.rol == 'staff'
+                    and usuario_a_editar.modulo_asignado == current_user.modulo_asignado):
+                flash('No tienes permiso para editar a este usuario.', 'error')
+                return redirect(url_for('gestionar_usuarios'))
+
+        elif es_coord_reg:
+            es_staff_de_su_area = (
+                usuario_a_editar.rol == 'staff'
+                and usuario_a_editar.modulo_asignado == current_user.modulo_asignado
+            )
+            es_registrador = (usuario_a_editar.rol == 'registrador')
+            if not (es_staff_de_su_area or es_registrador):
+                flash('No tienes permiso para editar a este usuario.', 'error')
+                return redirect(url_for('gestionar_usuarios'))
+
         form = EditarUsuarioForm(obj=usuario_a_editar)
 
-        # --- LÓGICA PARA EL MENÚ DESPLEGABLE ---
-        # Obtenemos todos los servicios y los añadimos como opciones
-        form.modulo_asignado.choices = [(s.id, s.nombre_modulo) for s in Servicio.query.all()]
-        # Añadimos una opción para "Ninguno"
-        form.modulo_asignado.choices.insert(0, (0, 'Ninguno'))
-    
-        # Seleccionamos el módulo actual SOLO al abrir la página (GET), no al guardar (POST)
-        if request.method == 'GET' and usuario_a_editar.modulo_asignado:  # <--- CAMBIO 1 (se agregó: request.method == 'GET' and)
+        # --- CANDADO 2: Limitar las opciones de Rol y Módulo según quién edita ---
+        if es_coord:
+            form.rol.choices = [('staff', 'Staff (Atención)')]
+            servicio_coord = Servicio.query.filter_by(nombre_modulo=current_user.modulo_asignado).first()
+            form.modulo_asignado.choices = [(servicio_coord.id, servicio_coord.nombre_modulo)] if servicio_coord else [(0, 'Ninguno')]
+        elif es_coord_reg:
+            form.rol.choices = [
+                ('staff', 'Staff (Atención)'),
+                ('registrador', 'Registrador')
+            ]
+            servicio_coord = Servicio.query.filter_by(nombre_modulo=current_user.modulo_asignado).first()
+            form.modulo_asignado.choices = [(servicio_coord.id, servicio_coord.nombre_modulo)] if servicio_coord else [(0, 'Ninguno')]
+        else:
+            form.modulo_asignado.choices = [(s.id, s.nombre_modulo) for s in Servicio.query.all()]
+            form.modulo_asignado.choices.insert(0, (0, 'Ninguno'))
+
+        if request.method == 'GET' and usuario_a_editar.modulo_asignado:
             servicio_actual = Servicio.query.filter_by(nombre_modulo=usuario_a_editar.modulo_asignado).first()
             if servicio_actual:
                 form.modulo_asignado.data = servicio_actual.id
-        # ------------------------------------
 
         if form.validate_on_submit():
-            # Actualizamos los datos
-            usuario_a_editar.nombre_funcionario = form.username.data
+            # Solo el admin puede cambiar nombre de usuario y contraseña
+            if not es_algun_coord:
+                usuario_a_editar.nombre_funcionario = form.username.data
+                if form.password.data:
+                    usuario_a_editar.password = form.password.data
+
             usuario_a_editar.rol = form.rol.data
-        
-            # Si el campo de contraseña no está vacío, la actualizamos
-            if form.password.data:
-                usuario_a_editar.password = form.password.data
-        
+
+            # Asignación de módulo (unidad)
             if usuario_a_editar.rol == 'staff':
-                servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data)
-                if servicio_seleccionado:
-                    usuario_a_editar.modulo_asignado = servicio_seleccionado.nombre_modulo
+                if es_algun_coord:
+                    # Si un coordinador pasa un registrador a staff, queda automáticamente en SU módulo
+                    usuario_a_editar.modulo_asignado = current_user.modulo_asignado
                 else:
-                    usuario_a_editar.modulo_asignado = None
-
-                if form.numero_meson.data is not None:
-                    usuario_a_editar.numero_meson = form.numero_meson.data
-
+                    servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data)
+                    usuario_a_editar.modulo_asignado = servicio_seleccionado.nombre_modulo if servicio_seleccionado else None
+                usuario_a_editar.numero_meson = form.numero_meson.data
                 usuario_a_editar.atiende_preferencial = form.atiende_preferencial.data
+
+            elif usuario_a_editar.rol in ('coordinador', 'coordinador_registro') and not es_algun_coord:
+                servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data)
+                usuario_a_editar.modulo_asignado = servicio_seleccionado.nombre_modulo if servicio_seleccionado else None
+                usuario_a_editar.numero_meson = None
+                usuario_a_editar.atiende_preferencial = False
+
             else:
+                # Para 'registrador' o 'admin' se limpian módulo, mesón y preferencial
                 usuario_a_editar.modulo_asignado = None
                 usuario_a_editar.numero_meson = None
                 usuario_a_editar.atiende_preferencial = False
@@ -792,16 +836,34 @@ def create_app():
             db.session.commit()
             flash('Usuario actualizado exitosamente.', 'success')
             return redirect(url_for('gestionar_usuarios'))
-        # Renombramos el campo 'username' para que no choque
+
         form.username.data = usuario_a_editar.nombre_funcionario
         return render_template('editar_usuario.html', form=form, usuario=usuario_a_editar)
 
     @app.route('/admin/usuarios')
     @login_required
-    @role_required('admin')
+    @role_required('admin', 'coordinador', 'coordinador_registro')
     def gestionar_usuarios():
-        # Esta función solo se preocupa de buscar y mostrar los usuarios
-        usuarios = Usuario.query.all()
+        if current_user.rol == 'admin':
+            usuarios = Usuario.query.all()
+        elif current_user.rol == 'coordinador':
+            # Admisión / Bienestar: solo staff de SU mismo módulo
+            usuarios = Usuario.query.filter(
+                Usuario.rol == 'staff',
+                Usuario.modulo_asignado == current_user.modulo_asignado
+            ).all()
+        elif current_user.rol == 'coordinador_registro':
+            # Matrícula / Postulación: staff de SU módulo + todos los registradores
+            usuarios = Usuario.query.filter(
+                or_(
+                    and_(
+                        Usuario.rol == 'staff',
+                        Usuario.modulo_asignado == current_user.modulo_asignado
+                    ),
+                    Usuario.rol == 'registrador'
+                )
+            ).all()
+
         return render_template('gestionar_usuarios.html', usuarios=usuarios)
 
     @app.route('/admin/reset_servicio/<int:service_id>', methods=['POST'])
