@@ -1,137 +1,206 @@
 {% extends "base.html" %}
 
+{% block title %}Tickets Activos — Universidad de La Serena{% endblock %}
+
+{% block body_class %}form-body{% endblock %}
+
 {% block content %}
-{% include '_logged_in_header.html' %}
-
-<div class="admin-body">
-    <div class="admin-nav">
-        <a href="{{ url_for('admin_dashboard') }}" class="nav-item">
-            <i class="fas fa-arrow-left"></i> Volver al Dashboard
-        </a>
-        <span class="nav-item active">Gestión de Tickets Activos</span>
-    </div>
-
-    <div class="admin-content">
-        
-        <div class="panel-container" style="margin: 0; max-width: 100%;">
-            <div class="panel-header" style="background-color: #ffc107; color: #333;">
-                <div class="header-welcome">
-                    <h3><i class="fas fa-tools"></i> Corrección de Errores</h3>
-                    <p>Anula tickets que hayan quedado trabados o errores de selección.</p>
-                </div>
-            </div>
-
-            <div class="panel-main" style="display: block; padding: 2rem;">
-                
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        <div style="margin-bottom: 2rem;">
-                            {% for category, message in messages %}
-                                <div class="flash-message {{ category }}">
-                                    {% if category == 'success' %} <i class="fas fa-check-circle"></i>
-                                    {% elif category == 'error' %} <i class="fas fa-exclamation-triangle"></i>
-                                    {% else %} <i class="fas fa-info-circle"></i>
-                                    {% endif %}
-                                    {{ message }}
-                                </div>
-                            {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endwith %}
-                
-                <div class="flash-message-panel info" style="text-align: left; margin-bottom: 2rem;">
-                    <i class="fas fa-info-circle"></i> <strong>Instrucciones:</strong> 
-                    Si un estudiante no puede sacar ticket porque el sistema dice que "ya tiene uno activo", búscalo aquí y anulalo.
-                </div>
-
-                <div style="margin-bottom: 1rem;">
-                    <input type="text" id="buscadorInput" placeholder="🔍 Escribe RUT o número de ticket..." 
-                           style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 6px; font-size: 1rem; outline: none; transition: border-color 0.3s;">
-                </div>
-
-                <div style="overflow-x: auto;">
-                    <table class="user-table">
-                        <thead>
-                            <tr>
-                                <th>Número</th>
-                                <th>RUT Cliente</th>
-                                <th>Módulo Actual</th>
-                                <th>Estado</th>
-                                <th>Hora Registro</th>
-                                <th>Acción</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for ticket in tickets %}
-                            <tr>
-                                <td style="font-weight: 700; font-size: 1.2rem;">{{ ticket.numero_ticket }}</td>
-                                <td>{{ ticket.rut_cliente }}</td>
-                                <td>
-                                    <span style="display: inline-block; padding: 4px 8px; border-radius: 4px; color: white; background-color: {{ ticket.servicio.color_hex }}; font-weight: bold; font-size: 0.8rem;">
-                                        {{ ticket.servicio.nombre_modulo }}
-                                    </span>
-                                </td>
-                                <td>
-                                    {% if ticket.estado == 'en_espera' %}
-                                        <span style="color: #856404; background-color: #fff3cd; padding: 4px 8px; border-radius: 4px; font-weight: bold;">En Espera</span>
-                                    {% else %}
-                                        <span style="color: #155724; background-color: #d4edda; padding: 4px 8px; border-radius: 4px; font-weight: bold;">En Atención</span>
-                                    {% endif %}
-                                </td>
-                                <td>{{ ticket.hora_registro.strftime('%H:%M') }}</td>
-                                <td>
-                                    <form action="{{ url_for('eliminar_ticket_individual', ticket_id=ticket.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de Anular este ticket? Esta acción no se puede deshacer.');">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                        <button type="submit" class="btn-action delete" style="padding: 8px 15px; font-size: 0.9rem;">
-                                            <i class="fas fa-trash-alt"></i> Anular Ticket
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                            {% else %}
-                            <tr>
-                                <td colspan="6" style="text-align: center; padding: 3rem; color: #888;">
-                                    <i class="fas fa-check-circle" style="font-size: 3rem; color: #28a745; margin-bottom: 1rem; display: block;"></i>
-                                    No hay tickets pendientes ni activos. ¡Todo limpio!
-                                </td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+<!-- Encabezado Institucional de Administración -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            <h1>Panel de Administración</h1>
+            <p>Proceso de Admisión 2027</p>
         </div>
     </div>
-</div>
 
-<script>
+    <nav class="header-nav" aria-label="Sesión administrativa">
+        <div class="module-chip">
+            <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+            <span>Administrador</span>
+        </div>
+
+        <a href="{{ url_for('cambiar_contrasena') }}" class="btn-header-outline" title="Cambiar mi contraseña">
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span>Cambiar Clave</span>
+        </a>
+
+        <a href="{{ url_for('logout') }}" class="btn-header-outline btn-header-logout">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Cerrar Sesión</span>
+        </a>
+    </nav>
+</header>
+
+<!-- Navegación Secundaria -->
+<nav class="admin-subnav" aria-label="Secciones de administración">
+    <div class="admin-subnav-inner">
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-subnav-link">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>Volver al Dashboard</span>
+        </a>
+        <span aria-current="page" class="admin-subnav-link active">
+            <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+            <span>Gestión de Tickets Activos</span>
+        </span>
+    </div>
+</nav>
+
+<!-- Contenido Principal -->
+<main class="admin-main">
+
+    <!-- Mensajes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="admin-flashes" role="status">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-with-icon {{ category }}">
+                        {% if category == 'error' or category == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        {% elif category == 'success' %}
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Cabecera de Corrección de Errores -->
+    <div class="admin-page-header">
+        <div class="admin-page-heading">
+            <h2>Corrección de Errores y Tickets Activos</h2>
+            <p>Anule tickets bloqueados o generados por error de selección.</p>
+        </div>
+    </div>
+
+    <!-- Aviso Instructivo -->
+    <div class="admin-info-banner" role="note">
+        <i class="fa-solid fa-circle-info admin-info-icon" aria-hidden="true"></i>
+        <p>
+            <strong>Instrucciones:</strong> Si una persona no puede emitir un nuevo ticket porque el sistema indica que ya posee uno activo, búsquelo por RUT o número de turno y anúlelo.
+        </p>
+    </div>
+
+    <!-- Buscador en Vivo -->
+    <div class="search-input-wrapper">
+        <i class="fa-solid fa-magnifying-glass search-input-icon" aria-hidden="true"></i>
+        <input type="text"
+               id="buscadorInput"
+               class="search-input-field"
+               placeholder="Buscar por RUT, número de ticket o servicio..."
+               autocomplete="off"
+               aria-label="Buscar por RUT, número de ticket o servicio">
+    </div>
+
+    <!-- Tabla de Tickets Activos -->
+    <article class="admin-table-card">
+        <div class="admin-table-wrapper">
+            <table id="tabla-tickets-activos" class="uls-data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Número</th>
+                        <th scope="col">RUT Cliente</th>
+                        <th scope="col">Módulo Actual</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Hora Registro</th>
+                        <th scope="col" class="col-actions">Acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                    <tr data-ticket-row>
+                        <td>
+                            <span class="ticket-code-bold tabular-nums" style="color: {{ ticket.servicio.color_hex or 'var(--uls-primary)' }};">
+                                {{ ticket.numero_ticket }}
+                            </span>
+                        </td>
+                        <td class="cell-mono tabular-nums">{{ ticket.rut_cliente }}</td>
+                        <td>
+                            <span class="service-module-pill">
+                                <span class="filter-color-dot" style="background-color: {{ ticket.servicio.color_hex or 'var(--uls-primary)' }};" aria-hidden="true"></span>
+                                <span>{{ ticket.servicio.nombre_modulo }}</span>
+                            </span>
+                        </td>
+                        <td>
+                            {% if ticket.estado == 'en_espera' %}
+                                <span class="ticket-status-pill is-espera">En Espera</span>
+                            {% else %}
+                                <span class="ticket-status-pill is-atencion">En Atención</span>
+                            {% endif %}
+                        </td>
+                        <td class="cell-mono cell-muted tabular-nums">
+                            {{ ticket.hora_registro.strftime('%H:%M') if ticket.hora_registro else '—' }}
+                        </td>
+                        <td class="col-actions">
+                            <form action="{{ url_for('eliminar_ticket_individual', ticket_id=ticket.id) }}"
+                                  method="POST"
+                                  class="table-action-form"
+                                  onsubmit="return confirm('¿Estás seguro de Anular este ticket? Esta acción no se puede deshacer.');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-table btn-table-delete">
+                                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                    <span>Anular Ticket</span>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="table-empty-cell">
+                            <div class="table-empty-state">
+                                <i class="fa-solid fa-circle-check monitor-empty-icon" aria-hidden="true"></i>
+                                <p class="monitor-empty-text">No hay tickets pendientes ni activos. ¡Todo limpio!</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+
+                    {% if tickets %}
+                    <tr id="fila-sin-resultados-busqueda" style="display: none;">
+                        <td colspan="6" class="table-empty-cell">
+                            No se encontraron tickets que coincidan con la búsqueda.
+                        </td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
         const input = document.getElementById('buscadorInput');
-        // Buscamos SOLO las filas que están dentro del cuerpo de la tabla (tbody)
-        // para ignorar el encabezado
-        const tableRows = document.querySelectorAll('.user-table tbody tr');
+        const tableRows = document.querySelectorAll('#tabla-tickets-activos tbody tr[data-ticket-row]');
+        const emptySearchRow = document.getElementById('fila-sin-resultados-busqueda');
 
-        if (!input) {
-            console.error("❌ Error: No encontré la caja de búsqueda (id='buscadorInput')");
-            return;
-        }
+        if (!input) return;
 
-        // Evento 'keyup': Se activa cada vez que sueltas una tecla
-        input.addEventListener('keyup', function() {
+        input.addEventListener('input', function() {
             const termino = this.value.toLowerCase().trim();
-            console.log("🔍 Buscando:", termino); // Muestra en consola lo que escribes
+            let visibles = 0;
 
-            tableRows.forEach(row => {
-                // Obtenemos todo el texto de la fila (RUT, Nombre, Estado, etc.)
+            tableRows.forEach(function(row) {
                 const textoFila = row.textContent.toLowerCase();
-
-                // Si la fila contiene lo que escribiste, la mostramos. Si no, la ocultamos.
                 if (textoFila.includes(termino)) {
-                    row.style.display = ''; // Mostrar
+                    row.style.display = '';
+                    visibles++;
                 } else {
-                    row.style.display = 'none'; // Ocultar
+                    row.style.display = 'none';
                 }
             });
+
+            if (emptySearchRow) {
+                emptySearchRow.style.display = (visibles === 0) ? '' : 'none';
+            }
         });
     });
 </script>

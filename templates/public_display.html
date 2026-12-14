@@ -1,246 +1,194 @@
 {% extends 'base.html' %}
 
-{% block title %}Pantalla de Turnos - ULS{% endblock %}
-
-{% block head %}{% endblock %}
+{% block title %}Pantalla de Turnos — Universidad de La Serena{% endblock %}
 
 {% block body_class %}public-display-body{% endblock %}
 
+{% block footer %}{% endblock %}
+
 {% block content %}
 <script>
-    // Oculta el overlay ANTES de renderizar si ya está iniciado
+    // Oculta el overlay ANTES de renderizar si el audio ya fue habilitado
     if (window.localStorage.getItem('pantallaTurnosIniciada')) {
         document.write('<style>#start-overlay{display:none;}</style>');
     }
 </script>
-    <div id="start-overlay">
-        <div class="start-box">
-            <h1>Sistema de Turnos</h1>
-            <p>Haga clic en cualquier lugar para iniciar</p>
-        </div>
-    </div>
-    
-    <header class="main-header">
-        <img src="{{ url_for('static', filename='images/logo_uls_blanco.png') }}" alt="Logo Adicional" class="logo">
-        <img src="{{ url_for('static', filename='images/logo_adicional.png') }}" alt="Logo ULS" class="logo">
-    </header>
 
-    <div class="info-bar">
-        <div id="reloj" class="clock">Cargando...</div>
-        <div class="marquee">
-            <span>¡Bienvenido a la Universidad de La Serena! Por favor, mantente atento a la pantalla.</span>
+<div id="start-overlay">
+    <div class="start-box">
+        <h1>Proceso de Admisión 2027</h1>
+        <p>Haga clic en cualquier lugar para iniciar la pantalla y activar el sonido</p>
+    </div>
+</div>
+
+<!-- Encabezado Institucional -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            <h1>Proceso de Admisión 2027</h1>
         </div>
     </div>
 
-    <main class="kiosk-container">
+    <div class="clock-pill">
+        <span id="connection-status-dot" class="status-dot is-online" role="status" aria-label="Conectado en tiempo real"></span>
+        <time id="reloj" class="clock-text">Cargando...</time>
+    </div>
+</header>
+
+<!-- Barra Informativa -->
+<div class="info-bar">
+    <div class="info-bar-inner">
+        <i class="fa-solid fa-bullhorn info-bar-icon" aria-hidden="true"></i>
+        <p class="info-bar-text">
+            Bienvenido a la Universidad de La Serena. Por favor, manténgase atento al llamado de su número en pantalla.
+        </p>
+    </div>
+</div>
+
+<!-- Contenido Principal -->
+<main class="kiosk-container">
+
+    <!-- Columna Izquierda: Llamados Activos -->
+    <section class="call-column" aria-label="Llamados Activos">
+        <div class="section-heading-row">
+            <h2 class="section-heading">Llamado en Curso</h2>
+            <span class="section-tag">Atención Presencial</span>
+        </div>
+
         <div class="call-panel-container">
             {% for llamado in llamados %}
-            <section class="call-panel" data-ticket-id="{{ llamado.id }}">
-                <div class="call-header fade-in">{{ llamado.servicio.nombre_modulo }}</div>
-                <div class="call-body">
-                    <div class="vip-badge" style="display: {{ 'block' if llamado.es_preferencial else 'none' }};">
+            <article class="call-panel {% if llamado.es_preferencial %}is-vip{% endif %}" data-ticket-id="{{ llamado.id }}">
+                <header class="call-header">
+                    <div class="call-header-title">
+                        <span class="service-dot" style="background-color: {{ llamado.servicio.color_hex }};"></span>
+                        <h3 class="call-service-name" style="color: {{ llamado.servicio.color_hex }};">
+                            {{ llamado.servicio.nombre_modulo }}
+                        </h3>
+                    </div>
+
+                    <span class="vip-badge" style="display: {{ 'inline-flex' if llamado.es_preferencial else 'none' }};">
+                        <i class="fa-solid fa-wheelchair" aria-hidden="true"></i>
                         Atención Preferencial
-                    </div>
-                    <div class="ticket-number fade-in" style="--ticket-color: {{ llamado.servicio.color_hex }}">
-                        {{ llamado.numero_ticket.split('-')[1] }}
-                    </div>
-                    <div class="module-number fade-in" style="--ticket-color: {{ llamado.servicio.color_hex }}">
-                        {{ llamado.numero_meson }}
-                    </div>
-                </div>
-            </section>
-            {% endfor %}
-            
-            {# Rellenar vacíos #}
-            {% for i in range(llamados|length, 2) %}
-            <section class="call-panel is-empty" data-ticket-id="">
-                <div class="call-header fade-in">SISTEMA DE TURNOS</div>
+                    </span>
+                    <span class="regular-badge" style="display: {{ 'none' if llamado.es_preferencial else 'inline-flex' }};">
+                        Llamado Regular
+                    </span>
+                </header>
+
                 <div class="call-body">
-                    <div class="vip-badge" style="display: none;">Atención Preferencial</div>
-                    <div class="ticket-number fade-in" style="--ticket-color: #333">----</div>
-                    <div class="module-number fade-in" style="--ticket-color: #333">-</div>
+                    <div class="call-col call-col-ticket">
+                        <span class="call-col-label">Turno</span>
+                        <div class="ticket-number" style="--ticket-color: {{ llamado.servicio.color_hex }};">
+                            {{ llamado.numero_ticket.split('-')[1] if '-' in llamado.numero_ticket else llamado.numero_ticket }}
+                        </div>
+                    </div>
+
+                    <div class="call-col call-col-module">
+                        <span class="call-col-label">Módulo</span>
+                        <div class="module-number" style="--ticket-color: {{ llamado.servicio.color_hex }};">
+                            {{ llamado.numero_meson }}
+                        </div>
+                    </div>
                 </div>
-            </section>
+            </article>
+            {% endfor %}
+
+            {# Rellenar paneles vacíos hasta completar 2 #}
+            {% for i in range(llamados|length, 2) %}
+            <article class="call-panel is-empty" data-ticket-id="">
+                <header class="call-header">
+                    <div class="call-header-title">
+                        <span class="service-dot" style="background-color: var(--uls-border-strong);"></span>
+                        <h3 class="call-service-name" style="color: var(--uls-on-surface-variant);">
+                            Próximo Llamado
+                        </h3>
+                    </div>
+                    <span class="vip-badge" style="display: none;">
+                        <i class="fa-solid fa-wheelchair" aria-hidden="true"></i>
+                        Atención Preferencial
+                    </span>
+                    <span class="regular-badge" style="display: inline-flex;">
+                        En espera
+                    </span>
+                </header>
+
+                <div class="call-body">
+                    <div class="call-col call-col-ticket">
+                        <span class="call-col-label">Turno</span>
+                        <div class="ticket-number" style="--ticket-color: var(--uls-border-strong);">----</div>
+                    </div>
+
+                    <div class="call-col call-col-module">
+                        <span class="call-col-label">Módulo</span>
+                        <div class="module-number" style="--ticket-color: var(--uls-border-strong);">-</div>
+                    </div>
+                </div>
+            </article>
             {% endfor %}
         </div>
+    </section>
 
-        <aside class="sidebar-right">
-            
-            <section class="service-summary">
-                <div class="sidebar-header">Estado Actual</div>
-                <div class="summary-grid" id="summary-grid">
-                    {% for serv in resumen_servicios %}
-                    <div class="summary-card" id="summary-service-{{ serv.id_servicio }}" style="border-left: 5px solid {{ serv.color_hex }};">
-                        <div class="summary-name">{{ serv.nombre_modulo }}</div>
-                        <div class="summary-number" style="color: {{ serv.color_hex }};">
-                            {{ serv.numero_ticket }}
-                        </div>
+    <!-- Columna Derecha: Estado Actual e Historial -->
+    <aside class="sidebar-right">
+
+        <section class="service-summary" aria-label="Estado Actual por Servicio">
+            <h2 class="sidebar-header">Estado Actual</h2>
+            <div class="summary-grid" id="summary-grid">
+                {% for serv in resumen_servicios %}
+                <div class="summary-card" id="summary-service-{{ serv.id_servicio }}">
+                    <div class="summary-card-top">
+                        <span class="service-dot-sm" style="background-color: {{ serv.color_hex }};"></span>
+                        <span class="summary-name">{{ serv.nombre_modulo }}</span>
                     </div>
-                    {% endfor %}
+                    <div class="summary-number" style="color: {{ serv.color_hex }};">
+                        {{ serv.numero_ticket }}
+                    </div>
                 </div>
-            </section>
+                {% endfor %}
+            </div>
+        </section>
 
-            <section class="history">
-                <div class="sidebar-header">Últimos Llamados</div>
-                <ul class="history-list">
-                    {% for ticket in historial %}
-                    <li class="fade-in">
-                        <span class="history-ticket" style="--ticket-color: {{ ticket.servicio.color_hex }}">{{ ticket.numero_ticket.split('-')[1] }}</span>
-                        <div class="history-details">
-                            <span class="history-service">{{ ticket.modulo_solicitado }}</span>
-                            <span class="history-module">Módulo {{ ticket.numero_meson }}</span>
-                        </div>
-                    </li>
-                    {% else %}
-                    <li class="no-history fade-in"><span>No hay llamados recientes.</span></li>
-                    {% endfor %}
-                </ul>
-            </section>
-        </aside>
-    </main>
+        <section class="history" aria-label="Últimos Llamados">
+            <h2 class="sidebar-header">Últimos Llamados</h2>
+            <ul class="history-list">
+                {% for ticket in historial %}
+                <li>
+                    <div class="history-details">
+                        <span class="history-service">{{ ticket.modulo_solicitado }}</span>
+                        <span class="history-module">Módulo {{ ticket.numero_meson }}</span>
+                    </div>
+                    <span class="history-ticket" style="--ticket-color: {{ ticket.servicio.color_hex }};">
+                        {{ ticket.numero_ticket.split('-')[1] if '-' in ticket.numero_ticket else ticket.numero_ticket }}
+                    </span>
+                </li>
+                {% else %}
+                <li class="no-history"><span>No hay llamados recientes.</span></li>
+                {% endfor %}
+            </ul>
+        </section>
+
+    </aside>
+</main>
 {% endblock %}
 
 {% block scripts %}
 <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
 <script type="text/javascript">
-    document.addEventListener('DOMContentLoaded', (event) => {
+    document.addEventListener('DOMContentLoaded', () => {
         const overlay = document.getElementById('start-overlay');
+        const statusDot = document.getElementById('connection-status-dot');
         const audio = new Audio("{{ url_for('static', filename='sounds/alerta.mp3') }}");
         let callPanels = Array.from(document.querySelectorAll('.call-panel-container .call-panel'));
-        function updateServiceSummary(resumenData) {
-            if (!resumenData) return;
-        
-            resumenData.forEach(dato => {
-                // Buscamos la tarjeta por ID (construido con el ID del servicio)
-                const card = document.getElementById(`summary-service-${dato.id_servicio}`);
-                if (card) {
-                    const numberEl = card.querySelector('.summary-number');
-                    // Actualizamos número
-                    numberEl.textContent = dato.numero_ticket;
-                
-                    // Efecto visual de actualización
-                    card.classList.add('updated-flash');
-                    setTimeout(() => card.classList.remove('updated-flash'), 1000);
-                }
-            });
+
+        function formatearNumeroTicket(numeroCompleto) {
+            if (!numeroCompleto) return '----';
+            return numeroCompleto.includes('-') ? numeroCompleto.split('-')[1] : numeroCompleto;
         }
 
-        // --- LÓGICA DEL RELOJ ---
-        function actualizarReloj() {
-            const relojEl = document.getElementById('reloj');
-            if (relojEl) {
-                const ahora = new Date();
-                const opcionesFecha = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-                const fecha = ahora.toLocaleDateString('es-CL', opcionesFecha);
-                const hora = ahora.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-                const fechaFormateada = fecha.charAt(0).toUpperCase() + fecha.slice(1);
-                relojEl.textContent = `${fechaFormateada} | ${hora}`;
-            }
-        }
-        actualizarReloj(); 
-        setInterval(actualizarReloj, 1000);
-
-        // --- LÓGICA DE PANTALLA DE BIENVENIDA ---
-        // Definimos la función de desbloqueo para poder reutilizarla si el audio falla después
-        const desbloquearAudio = () => {
-            overlay.style.display = 'none';
-            audio.play().then(() => {
-                audio.pause();
-                audio.currentTime = 0;
-            }).catch(e => {});
-            localStorage.setItem('pantallaTurnosIniciada', 'true');
-            console.log("Sistema de audio activado por el usuario.");
-        };
-
-        // Siempre agregamos el listener, por si el overlay vuelve a aparecer por error de audio
-        overlay.addEventListener('click', desbloquearAudio);
-
-        if (localStorage.getItem('pantallaTurnosIniciada')) {
-            overlay.style.display = 'none';
-        }
-
-        // --- LÓGICA DE CONEXIÓN EN TIEMPO REAL ---
-        var socket = io();
-        var esPrimeraConexion = true;
-
-        socket.on('connect', function() {
-            console.log('EVENTO: ¡Conexión exitosa al servidor!');
-            socket.emit('join', {room: 'pantalla_publica'});
-            
-            if (!esPrimeraConexion) {
-                console.log('Reconexión detectada. Recargando para sincronizar datos...');
-                // Opcional: Si tienes un punto rojo de desconexión, aquí lo pones verde de nuevo
-                let statusBadge = document.getElementById('connection-status');
-                if (statusBadge) statusBadge.style.backgroundColor = '#28a745';
-            }
-            esPrimeraConexion = false;
-        });
-        socket.on('connect_error', (err) => {
-            console.error('EVENTO: ¡Error de conexión!', err);
-        });
-        // --- LÓGICA DE DESCONEXIÓN ---
-        socket.on('disconnect', function() {
-            console.log('Desconectado del servidor...');
-            // Crear un punto rojo discreto si no existe
-            let statusBadge = document.getElementById('connection-status');
-            if (!statusBadge) {
-                statusBadge = document.createElement('div');
-                statusBadge.id = 'connection-status';
-                statusBadge.style.cssText = 'position:fixed; bottom:10px; right:10px; background:red; width:15px; height:15px; border-radius:50%; z-index:9999; box-shadow: 0 0 5px white;';
-                document.body.appendChild(statusBadge);
-            }
-            statusBadge.style.backgroundColor = 'red';
-        });
-
-
-        // --- LÓGICA PARA ACTUALIZAR UN PANEL ESPECÍFICO ---
-        function updatePanel(panel, data) {
-            panel.classList.remove('is-empty');
-            panel.dataset.ticketId = data.id_ticket;
-
-            const callHeaderEl = panel.querySelector('.call-header');
-            callHeaderEl.innerText = data.nombre_modulo;
-
-            const ticketNumberEl = panel.querySelector('.ticket-number');
-            ticketNumberEl.innerText = data.numero_ticket.split('-')[1];
-
-            const moduleNumberEl = panel.querySelector('.module-number');
-            moduleNumberEl.innerText = data.numero_meson;
-
-            // APLICAR SIEMPRE EL COLOR DEL SERVICIO
-            // Independiente de si es VIP o no, usamos la variable CSS
-            ticketNumberEl.style.setProperty('--ticket-color', data.color_hex);
-            moduleNumberEl.style.setProperty('--ticket-color', data.color_hex);
-        
-            // Removemos colores inline forzados anteriores (limpieza)
-            ticketNumberEl.style.removeProperty('color');
-            moduleNumberEl.style.removeProperty('color');
-
-            // --- LÓGICA VIP ---
-            // Buscamos el cartel DENTRO de este panel específico
-            const vipBadge = panel.querySelector('.vip-badge');
-            
-            if (data.es_preferencial) {
-                panel.classList.add('is-vip');
-                // Si es VIP: Mostramos cartel y ponemos números en rojo
-                if(vipBadge) vipBadge.style.display = 'block';
-            } else {
-                panel.classList.remove('is-vip');
-                // Si es Normal: Ocultamos cartel y usamos el color del servicio
-                if(vipBadge) vipBadge.style.display = 'none';
-                // Restauramos el color original del servicio
-                ticketNumberEl.style.removeProperty('color'); 
-                moduleNumberEl.style.removeProperty('color');
-                // Aseguramos que se use la variable CSS del color
-                ticketNumberEl.style.setProperty('--ticket-color', data.color_hex);
-                moduleNumberEl.style.setProperty('--ticket-color', data.color_hex);
-            }
-            // ------------------------
-
-            // Animación y sonido
-            panel.classList.add('is-calling');
-            setTimeout(() => panel.classList.remove('is-calling'), 1200);
+        function reproducirAlerta() {
             if (localStorage.getItem('pantallaTurnosIniciada')) {
+                audio.currentTime = 0;
                 audio.play().catch(e => {
                     console.error("Error al reproducir sonido (bloqueo navegador):", e);
                     overlay.style.display = 'flex';
@@ -248,118 +196,254 @@
             }
         }
 
-        // --- LÓGICA PARA LIMPIAR UN PANEL ESPECÍFICO ---
-        function clearPanel(panel) {
-            panel.classList.add('is-empty');
-            panel.dataset.ticketId = "";
+        // --- RESUMEN LATERAL POR SERVICIO ---
+        function updateServiceSummary(resumenData) {
+            if (!resumenData) return;
 
-            panel.querySelector('.call-header').innerText = 'SISTEMA DE TURNOS';
-            
-            const ticketNumberEl = panel.querySelector('.ticket-number');
-            ticketNumberEl.innerText = '----';
-            ticketNumberEl.style.setProperty('--ticket-color', '#333');
-            ticketNumberEl.style.removeProperty('color');
+            resumenData.forEach(dato => {
+                const card = document.getElementById(`summary-service-${dato.id_servicio}`);
+                if (card) {
+                    const numberEl = card.querySelector('.summary-number');
+                    if (numberEl) numberEl.textContent = dato.numero_ticket;
 
-            const moduleNumberEl = panel.querySelector('.module-number');
-            moduleNumberEl.innerText = '-';
-            moduleNumberEl.style.setProperty('--ticket-color', '#333');
-            ticketNumberEl.style.removeProperty('color');
-
-            // Ocultar cartel VIP al limpiar
-            const vipBadge = panel.querySelector('.vip-badge');
-            if (vipBadge) vipBadge.style.display = 'none';
+                    card.classList.add('updated-flash');
+                    setTimeout(() => card.classList.remove('updated-flash'), 1000);
+                }
+            });
         }
 
-        // --- LÓGICA PARA ACTUALIZAR EL HISTORIAL ---
+        // --- RELOJ EN VIVO ---
+        function actualizarReloj() {
+            const relojEl = document.getElementById('reloj');
+            if (!relojEl) return;
+            const ahora = new Date();
+            const opcionesFecha = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const fecha = ahora.toLocaleDateString('es-CL', opcionesFecha);
+            const hora = ahora.toLocaleTimeString('es-CL', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            });
+            const fechaFormateada = fecha.charAt(0).toUpperCase() + fecha.slice(1);
+            relojEl.textContent = `${fechaFormateada} | ${hora}`;
+        }
+        actualizarReloj();
+        setInterval(actualizarReloj, 1000);
+
+        // --- DESBLOQUEO DE AUDIO ---
+        const desbloquearAudio = () => {
+            overlay.style.display = 'none';
+            audio.play().then(() => {
+                audio.pause();
+                audio.currentTime = 0;
+            }).catch(() => {});
+            localStorage.setItem('pantallaTurnosIniciada', 'true');
+        };
+
+        overlay.addEventListener('click', desbloquearAudio);
+        if (localStorage.getItem('pantallaTurnosIniciada')) {
+            overlay.style.display = 'none';
+        }
+
+        // --- CONEXIÓN SOCKET.IO ---
+        const socket = io();
+        let esPrimeraConexion = true;
+
+        socket.on('connect', () => {
+            socket.emit('join', { room: 'pantalla_publica' });
+            if (statusDot) {
+                statusDot.classList.remove('is-offline');
+                statusDot.classList.add('is-online');
+                statusDot.setAttribute('aria-label', 'Conectado en tiempo real');
+            }
+            esPrimeraConexion = false;
+        });
+
+        socket.on('connect_error', (err) => {
+            console.error('Error de conexión Socket.IO:', err);
+        });
+
+        socket.on('disconnect', () => {
+            if (statusDot) {
+                statusDot.classList.remove('is-online');
+                statusDot.classList.add('is-offline');
+                statusDot.setAttribute('aria-label', 'Desconectado del servidor');
+            }
+        });
+
+        // --- ACTUALIZAR UN PANEL DE LLAMADO ---
+        function updatePanel(panel, data) {
+            panel.classList.remove('is-empty');
+            panel.dataset.ticketId = data.id_ticket;
+
+            const serviceNameEl = panel.querySelector('.call-service-name');
+            const serviceDotEl = panel.querySelector('.service-dot');
+            const ticketNumberEl = panel.querySelector('.ticket-number');
+            const moduleNumberEl = panel.querySelector('.module-number');
+            const vipBadge = panel.querySelector('.vip-badge');
+            const regularBadge = panel.querySelector('.regular-badge');
+
+            const colorServicio = data.color_hex || 'var(--uls-primary)';
+
+            if (serviceNameEl) {
+                serviceNameEl.textContent = data.nombre_modulo;
+                serviceNameEl.style.color = colorServicio;
+            }
+            if (serviceDotEl) {
+                serviceDotEl.style.backgroundColor = colorServicio;
+            }
+            if (ticketNumberEl) {
+                ticketNumberEl.textContent = formatearNumeroTicket(data.numero_ticket);
+                ticketNumberEl.style.setProperty('--ticket-color', colorServicio);
+            }
+            if (moduleNumberEl) {
+                moduleNumberEl.textContent = data.numero_meson;
+                moduleNumberEl.style.setProperty('--ticket-color', colorServicio);
+            }
+
+            if (data.es_preferencial) {
+                panel.classList.add('is-vip');
+                if (vipBadge) vipBadge.style.display = 'inline-flex';
+                if (regularBadge) regularBadge.style.display = 'none';
+            } else {
+                panel.classList.remove('is-vip');
+                if (vipBadge) vipBadge.style.display = 'none';
+                if (regularBadge) {
+                    regularBadge.textContent = 'Llamado Regular';
+                    regularBadge.style.display = 'inline-flex';
+                }
+            }
+
+            panel.classList.remove('is-calling');
+            void panel.offsetWidth; // Reinicia animación si se re-llama rápido
+            panel.classList.add('is-calling');
+            setTimeout(() => panel.classList.remove('is-calling'), 1000);
+
+            reproducirAlerta();
+        }
+
+        // --- LIMPIAR UN PANEL AL FINALIZAR ---
+        function clearPanel(panel) {
+            panel.classList.add('is-empty');
+            panel.classList.remove('is-vip');
+            panel.dataset.ticketId = '';
+
+            const serviceNameEl = panel.querySelector('.call-service-name');
+            const serviceDotEl = panel.querySelector('.service-dot');
+            const ticketNumberEl = panel.querySelector('.ticket-number');
+            const moduleNumberEl = panel.querySelector('.module-number');
+            const vipBadge = panel.querySelector('.vip-badge');
+            const regularBadge = panel.querySelector('.regular-badge');
+
+            if (serviceNameEl) {
+                serviceNameEl.textContent = 'Próximo Llamado';
+                serviceNameEl.style.color = 'var(--uls-on-surface-variant)';
+            }
+            if (serviceDotEl) {
+                serviceDotEl.style.backgroundColor = 'var(--uls-border-strong)';
+            }
+            if (ticketNumberEl) {
+                ticketNumberEl.textContent = '----';
+                ticketNumberEl.style.setProperty('--ticket-color', 'var(--uls-border-strong)');
+            }
+            if (moduleNumberEl) {
+                moduleNumberEl.textContent = '-';
+                moduleNumberEl.style.setProperty('--ticket-color', 'var(--uls-border-strong)');
+            }
+            if (vipBadge) vipBadge.style.display = 'none';
+            if (regularBadge) {
+                regularBadge.textContent = 'En espera';
+                regularBadge.style.display = 'inline-flex';
+            }
+        }
+
+        // --- ACTUALIZAR HISTORIAL (SIN INNERHTML INSEGURO) ---
         function updateHistory(historial) {
             const historyList = document.querySelector('.history-list');
-            historyList.innerHTML = ''; // Limpiar la lista actual
+            if (!historyList) return;
+            historyList.innerHTML = '';
 
             if (historial && historial.length > 0) {
                 historial.forEach(ticket => {
                     const li = document.createElement('li');
-                    li.className = 'fade-in';
-                    li.innerHTML = `
-                        <span class="history-ticket" style="--ticket-color: ${ticket.color_hex}">${ticket.numero_ticket.split('-')[1]}</span>
-                        <span class="history-service">${ticket.modulo_solicitado}</span>
-                        <span class="history-module">Módulo ${ticket.numero_meson}</span>
-                    `;
+
+                    const details = document.createElement('div');
+                    details.className = 'history-details';
+
+                    const serviceSpan = document.createElement('span');
+                    serviceSpan.className = 'history-service';
+                    serviceSpan.textContent = ticket.modulo_solicitado;
+
+                    const moduleSpan = document.createElement('span');
+                    moduleSpan.className = 'history-module';
+                    moduleSpan.textContent = `Módulo ${ticket.numero_meson}`;
+
+                    details.appendChild(serviceSpan);
+                    details.appendChild(moduleSpan);
+
+                    const ticketSpan = document.createElement('span');
+                    ticketSpan.className = 'history-ticket';
+                    ticketSpan.style.setProperty('--ticket-color', ticket.color_hex || 'var(--uls-primary)');
+                    ticketSpan.textContent = formatearNumeroTicket(ticket.numero_ticket);
+
+                    li.appendChild(details);
+                    li.appendChild(ticketSpan);
                     historyList.appendChild(li);
                 });
             } else {
-                historyList.innerHTML = '<li class="no-history fade-in"><span>No hay llamados recientes.</span></li>';
+                const li = document.createElement('li');
+                li.className = 'no-history';
+                const span = document.createElement('span');
+                span.textContent = 'No hay llamados recientes.';
+                li.appendChild(span);
+                historyList.appendChild(li);
             }
         }
 
-        // --- LÓGICA PARA REACCIONAR A NUEVOS LLAMADOS ---
-        socket.on('nuevo_llamado', function(data) {
-            console.log('EVENTO: Nuevo llamado recibido:', data);
-            
+        // --- EVENTO: NUEVO LLAMADO ---
+        socket.on('nuevo_llamado', (data) => {
             const llamadoData = data.llamado;
             const historialData = data.historial;
 
-            // --- FILTRO DE SEGURIDAD ---
-            // Si el backend dice que no es visible, para aquí.
-            if (llamadoData.visible === false) {
-                return; 
+            if (!llamadoData || llamadoData.visible === false) {
+                return;
             }
-            // ----------------------------------------
 
-            // Buscar si el ticket ya está siendo mostrado (para re-llamados)
-            let existingPanel = callPanels.find(p => p.dataset.ticketId == llamadoData.id_ticket);
+            const existingPanel = callPanels.find(p => p.dataset.ticketId == llamadoData.id_ticket);
 
             if (existingPanel) {
-                // Si ya existe, es un re-llamado. Solo lo animamos.
+                existingPanel.classList.remove('is-calling');
+                void existingPanel.offsetWidth;
                 existingPanel.classList.add('is-calling');
-                setTimeout(() => existingPanel.classList.remove('is-calling'), 1200);
-                 if (localStorage.getItem('pantallaTurnosIniciada')) {
-                    audio.play().catch(e => {
-                        console.error("Error al reproducir sonido (bloqueo navegador):", e);
-                        overlay.style.display = 'flex'; // Pedimos interacción nuevamente
-                    });
-                }
+                setTimeout(() => existingPanel.classList.remove('is-calling'), 1000);
+                reproducirAlerta();
             } else {
-                // Si es un nuevo llamado, buscar un panel vacío
-                let emptyPanel = callPanels.find(p => p.classList.contains('is-empty'));
+                const emptyPanel = callPanels.find(p => p.classList.contains('is-empty'));
                 if (emptyPanel) {
                     updatePanel(emptyPanel, llamadoData);
                 } else {
-                    // Si no hay paneles vacíos, reemplazamos el más antiguo (el último en la lista)
                     const panelToReplace = callPanels[callPanels.length - 1];
                     updatePanel(panelToReplace, llamadoData);
-                    // Movemos el panel actualizado al principio del contenedor para que visualmente sea el "más nuevo"
                     panelToReplace.parentElement.prepend(panelToReplace);
-                    // Actualizamos la referencia del array de paneles
                     callPanels = Array.from(document.querySelectorAll('.call-panel-container .call-panel'));
                 }
             }
-            
-            // Actualizar el historial dinámicamente
-            if (historialData) {
-                updateHistory(historialData);
-            }
 
-            // 3. NUEVO: Actualizar Resumen Lateral
+            if (historialData) updateHistory(historialData);
             if (data.resumen) updateServiceSummary(data.resumen);
-
         });
 
-        // --- LÓGICA PARA REACCIONAR A FINALIZACIÓN DE ATENCIÓN ---
-        socket.on('atencion_finalizada', function(data) {
-            console.log('EVENTO: Atención finalizada recibida:', data);
-            
+        // --- EVENTO: ATENCIÓN FINALIZADA ---
+        socket.on('atencion_finalizada', (data) => {
             const panelToClear = callPanels.find(p => p.dataset.ticketId == data.id_ticket);
             if (panelToClear) {
                 clearPanel(panelToClear);
             }
-
-            // Actualizar el historial dinámicamente
-            if (data.historial) {
-                updateHistory(data.historial);
-            }
+            if (data.historial) updateHistory(data.historial);
         });
 
-        // Ping cada 30 segundos para mantener la conexión activa
+        // Keep-alive cada 30 segundos
         setInterval(() => {
             if (socket.connected) {
                 socket.emit('ping_keep_alive');

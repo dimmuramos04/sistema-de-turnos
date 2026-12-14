@@ -1,148 +1,229 @@
 {% extends 'base.html' %}
-{% block title %}Dashboard - Admin{% endblock %}
+
+{% block title %}Dashboard Admin — Universidad de La Serena{% endblock %}
+
 {% block body_class %}form-body{% endblock %}
+
 {% block content %}
 {% include '_logged_in_header.html' %}
-    <div class="admin-body">
-        <style>
-            .alert { padding: 15px; border-radius: 4px; margin-bottom: 10px; }
-            .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-            .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-            .live-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 0.5rem; }
-            .live-table th, .live-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #eee; }
-            .live-table th { color: #555; font-weight: 600; background-color: #f8f9fa; }
-            .badge-alerta { background-color: #f8d7da; color: #721c24; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-            .badge-pref-mini { background-color: #d4edda; color: #155724; padding: 2px 6px; border-radius: 8px; font-size: 0.75rem; font-weight: bold; margin-left: 4px; }
-        </style>
-        <div class="admin-nav">
-            <!-- Botón Interruptor -->
-            <form action="{{ url_for('toggle_sistema') }}" method="post">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% if sistema_abierto %}
-                    <button type="submit" class="btn-danger">🔴 CERRAR SISTEMA (Nadie entra)</button>
-                {% else %}
-                    <button type="submit" class="btn-success">🟢 ABRIR SISTEMA</button>
-                {% endif %}
-            </form>
-            <a href="{{ url_for('admin_dashboard') }}" class="nav-item active">Dashboard</a>
-            <a href="{{ url_for('gestionar_usuarios') }}" class="nav-item">Gestión de Usuarios</a>
-            <a href="{{ url_for('gestionar_servicios') }}" class="nav-item">Gestión de Servicios</a>
+
+<!-- Navegación Secundaria de Administración + Interruptor Real del Sistema -->
+<nav class="admin-subnav" aria-label="Secciones de administración">
+    <div class="admin-subnav-inner admin-subnav-with-action">
+        <div class="admin-subnav-links">
+            <a href="{{ url_for('admin_dashboard') }}" aria-current="page" class="admin-subnav-link active">
+                <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                <span>Dashboard</span>
+            </a>
+            <a href="{{ url_for('gestionar_usuarios') }}" class="admin-subnav-link">
+                <i class="fa-solid fa-users" aria-hidden="true"></i>
+                <span>Gestión de Usuarios</span>
+            </a>
+            <a href="{{ url_for('gestionar_servicios') }}" class="admin-subnav-link">
+                <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+                <span>Gestión de Servicios</span>
+            </a>
         </div>
-        <div class="admin-content">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="flash-messages" style="margin-bottom: 20px;">
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category }}">{{ message }}</div>
-                        {% endfor %}
-                    </div>
-                {% endif %}
-            {% endwith %}
-            <div class="toolbar">
-                <a href="{{ url_for('descargar_reporte_tickets') }}" class="btn-secondary">Descargar Reporte (CSV)</a>
-            </div>
 
-            <div style="margin-bottom: 1.5rem; display: flex; flex-wrap: wrap; gap: 1.5rem;"> 
-                
-                <!-- Tarjeta 1: Tickets Activos -->
-                <a href="{{ url_for('admin_gestionar_tickets') }}" style="text-decoration: none; width: 100%; max-width: 300px;">
-                    <div class="stat-card" style="border-left-color: #ffc107; text-align: center; height: 100%; box-sizing: border-box; transition: transform 0.2s ease;" 
-                         onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 8px 15px rgba(0,0,0,0.1)'" 
-                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
-                        <i class="fas fa-tasks" style="font-size: 2.5rem; color: #ffc107; margin-bottom: 0.5rem; display: block;"></i>
-                        <h3 style="margin-bottom: 0.5rem; color: #333;">Tickets Activos</h3>
-                        <p style="font-size: 0.9rem; font-weight: normal; color: #666; margin-bottom: 1rem;">
-                            Corregir errores de flujo
-                        </p>
-                        <span style="background-color: #ffc107; color: #000; padding: 0.5rem 1.5rem; border-radius: 4px; font-weight: bold; font-size: 0.9rem; display: inline-block;">
-                            GESTIONAR
-                        </span>
-                    </div>
-                </a>
-
-                <!-- Tarjeta 2: Atenciones en Curso -->
-                <a href="{{ url_for('admin_atenciones_activas') }}" style="text-decoration: none; width: 100%; max-width: 300px;">
-                    <div class="stat-card" style="border-left-color: #28a745; text-align: center; height: 100%; box-sizing: border-box; transition: transform 0.2s ease;" 
-                         onmouseover="this.style.transform='translateY(-5px)'; this.style.boxShadow='0 8px 15px rgba(0,0,0,0.1)'" 
-                         onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.05)'">
-                        <i class="fas fa-headset" style="font-size: 2.5rem; color: #28a745; margin-bottom: 0.5rem; display: block;"></i>
-                        <h3 style="margin-bottom: 0.5rem; color: #333;">Atenciones en Curso</h3>
-                        <p style="font-size: 0.9rem; font-weight: normal; color: #666; margin-bottom: 1rem;">
-                            {{ tickets_en_atencion }} funcionario(s) atendiendo
-                        </p>
-                        <span style="background-color: #28a745; color: #fff; padding: 0.5rem 1.5rem; border-radius: 4px; font-weight: bold; font-size: 0.9rem; display: inline-block;">
-                            VER DETALLE
-                        </span>
-                    </div>
-                </a>
-
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <h3>Tickets Hoy</h3>
-                    <p>{{ tickets_hoy }}</p>
-                </div>
-                <div class="stat-card">
-                    <h3>En Espera</h3>
-                    <p>{{ tickets_en_espera }}</p>
-                </div>
-                <div class="stat-card">
-                    <h3>En Atención</h3>
-                    <p>{{ tickets_en_atencion }}</p>
-                </div>
-                <div class="stat-card">
-                    <h3>Atendidos Hoy</h3>
-                    <p>{{ tickets_finalizados_hoy }}</p>
-                </div>
-                <div class="stat-card" style="border-left-color: #ffc107;">
-                    <h3>T. Espera Prom.</h3>
-                    <p>{{ promedio_espera }}</p>
-                </div>
-            </div>
-
-            <div class="charts-grid">
-                <div class="chart-container">
-                    <canvas id="flujoPorHoraChart"></canvas>
-                </div>
-                <div class="chart-container">
-                    <canvas id="ticketsPorServicioChart"></canvas>
-                </div>
-            </div>
-        </div>
+        <!-- Botón Interruptor (POST + CSRF) -->
+        <form action="{{ url_for('toggle_sistema') }}" method="post" class="subnav-toggle-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if sistema_abierto %}
+                <button type="submit" class="btn-toggle-sistema is-open" title="Cierra el acceso al sistema para todos los usuarios">
+                    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+                    <span>Cerrar Sistema</span>
+                </button>
+            {% else %}
+                <button type="submit" class="btn-toggle-sistema is-closed" title="Habilita el acceso y registro de tickets">
+                    <i class="fa-solid fa-lock-open" aria-hidden="true"></i>
+                    <span>Abrir Sistema</span>
+                </button>
+            {% endif %}
+        </form>
     </div>
-</div>
+</nav>
+
+<!-- Contenido Principal -->
+<main class="admin-main">
+
+    <!-- Mensajes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="admin-flashes" role="status">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-with-icon {{ category }}">
+                        {% if category == 'error' or category == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        {% elif category == 'success' %}
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Barra de Título y Descarga de Reporte -->
+    <div class="admin-page-header">
+        <div class="admin-page-heading">
+            <h2>Resumen Operativo</h2>
+            <p>Monitoreo en tiempo real del proceso de admisión y matrícula.</p>
+        </div>
+
+        <a href="{{ url_for('descargar_reporte_tickets') }}" class="btn-admin-outline">
+            <i class="fa-solid fa-download" aria-hidden="true"></i>
+            <span>Descargar Reporte (CSV)</span>
+        </a>
+    </div>
+
+    <!-- Tarjetas de Acceso Rápido Operativo -->
+    <section class="dash-actions-grid" aria-label="Accesos rápidos operativos">
+        <!-- Tarjeta 1: Tickets Activos -->
+        <article class="dash-action-card">
+            <div class="dash-action-info">
+                <div class="dash-icon-box is-secondary">
+                    <i class="fa-solid fa-ticket" aria-hidden="true"></i>
+                </div>
+                <div class="dash-action-text">
+                    <h3>Tickets Activos</h3>
+                    <p>Corregir errores de flujo en sala</p>
+                </div>
+            </div>
+            <a href="{{ url_for('admin_gestionar_tickets') }}" class="btn-action primary btn-dash-action">
+                <span>Gestionar</span>
+            </a>
+        </article>
+
+        <!-- Tarjeta 2: Atenciones en Curso -->
+        <article class="dash-action-card">
+            <div class="dash-action-info">
+                <div class="dash-icon-box is-tertiary">
+                    <i class="fa-solid fa-headset" aria-hidden="true"></i>
+                </div>
+                <div class="dash-action-text">
+                    <h3>Atenciones en Curso</h3>
+                    <p>{{ tickets_en_atencion }} funcionario(s) atendiendo actualmente</p>
+                </div>
+            </div>
+            <a href="{{ url_for('admin_atenciones_activas') }}" class="btn-action finish btn-dash-action">
+                <span>Ver Detalle</span>
+            </a>
+        </article>
+    </section>
+
+    <!-- 5 Indicadores KPI -->
+    <section class="dash-kpi-grid" aria-label="Métricas del día">
+        <div class="dash-kpi-card">
+            <span class="dash-kpi-label">Tickets Hoy</span>
+            <div class="dash-kpi-value kpi-primary tabular-nums">{{ tickets_hoy }}</div>
+        </div>
+
+        <div class="dash-kpi-card">
+            <span class="dash-kpi-label">En Espera</span>
+            <div class="dash-kpi-value kpi-secondary tabular-nums">{{ tickets_en_espera }}</div>
+        </div>
+
+        <div class="dash-kpi-card">
+            <span class="dash-kpi-label">En Atención</span>
+            <div class="dash-kpi-value kpi-tertiary tabular-nums">{{ tickets_en_atencion }}</div>
+        </div>
+
+        <div class="dash-kpi-card">
+            <span class="dash-kpi-label">Atendidos Hoy</span>
+            <div class="dash-kpi-value kpi-neutral tabular-nums">{{ tickets_finalizados_hoy }}</div>
+        </div>
+
+        <div class="dash-kpi-card dash-kpi-card-wide">
+            <span class="dash-kpi-label">T. Espera Prom.</span>
+            <div class="dash-kpi-value kpi-primary tabular-nums">{{ promedio_espera }}</div>
+        </div>
+    </section>
+
+    <!-- Gráficos Analíticos (Chart.js) -->
+    <section class="dash-charts-grid" aria-label="Gráficos de flujo y distribución">
+        <!-- Gráfico 1: Flujo de Tickets por Hora -->
+        <article class="dash-chart-card">
+            <header class="dash-chart-header">
+                <h3>Flujo de Tickets por Hora (Hoy)</h3>
+                <span class="dash-chart-tag">Jornada Actual</span>
+            </header>
+            <div class="dash-chart-canvas-wrap">
+                <canvas id="flujoPorHoraChart" role="img" aria-label="Gráfico de flujo de tickets por hora"></canvas>
+            </div>
+        </article>
+
+        <!-- Gráfico 2: Distribución de Tickets por Servicio -->
+        <article class="dash-chart-card">
+            <header class="dash-chart-header">
+                <h3>Distribución por Servicio</h3>
+                <span class="dash-chart-tag">Histórico</span>
+            </header>
+            <div class="dash-chart-canvas-wrap">
+                <canvas id="ticketsPorServicioChart" role="img" aria-label="Distribución de tickets por servicio"></canvas>
+            </div>
+        </article>
+    </section>
+
+</main>
 {% endblock %}
 
 {% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
+<script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
-        // --- GRÁFICO DE DONA ---
+        const fontBody = "'Lato', sans-serif";
+        const fontMono = "'Red Hat Mono', monospace";
+
+        // --- GRÁFICO DE DONA (Distribución por Servicio) ---
         try {
-            const chartDataJSON_Dona = '{{ chart_data_dona|tojson|safe }}';
-            const chartDataFromFlask_Dona = JSON.parse(chartDataJSON_Dona);
+            const chartDataFromFlask_Dona = {{ chart_data_dona | tojson }};
             const labels_dona = chartDataFromFlask_Dona.map(item => item[0]);
             const colors_dona = chartDataFromFlask_Dona.map(item => item[1]);
             const data_dona = chartDataFromFlask_Dona.map(item => item[2]);
+
             const ctx_dona = document.getElementById('ticketsPorServicioChart').getContext('2d');
             new Chart(ctx_dona, {
                 type: 'doughnut',
                 data: {
                     labels: labels_dona,
-                    datasets: [{ label: 'Tickets por Servicio', data: data_dona, backgroundColor: colors_dona, borderColor: '#fff', borderWidth: 2 }]
+                    datasets: [{
+                        label: 'Tickets por Servicio',
+                        data: data_dona,
+                        backgroundColor: colors_dona,
+                        borderColor: '#FFFFFF',
+                        borderWidth: 2,
+                        hoverOffset: 6
+                    }]
                 },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' }, title: { display: true, text: 'Distribución de Tickets por Servicio (Histórico)' } } }
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 14,
+                                color: '#191C1E',
+                                font: { family: fontBody, size: 13, weight: '700' }
+                            }
+                        },
+                        title: { display: false }
+                    }
+                }
             });
         } catch (e) {
-            console.error("Error al crear gráfico de Dona:", e);
+            console.error('Error al crear gráfico de Dona:', e);
         }
 
-        // --- GRÁFICO DE LÍNEAS (VERSIÓN SIMPLIFICADA PARA DEPURACIÓN) ---
+        // --- GRÁFICO DE LÍNEAS (Flujo de Tickets por Hora) ---
         try {
-            const dataLineasJSON = '{{ chart_data_lineas|tojson|safe }}';
-            const dataLineas = JSON.parse(dataLineasJSON);
-
+            const dataLineas = {{ chart_data_lineas | tojson }};
             const labelsLineas = Object.keys(dataLineas).sort();
             const dataLineasSorted = labelsLineas.map(key => dataLineas[key]);
 
@@ -152,37 +233,49 @@
                 data: {
                     labels: labelsLineas,
                     datasets: [{
-                        label: 'Tickets por Hora (Hoy)',
+                        label: 'Tickets por Hora',
                         data: dataLineasSorted,
-                        borderColor: 'rgba(0, 48, 130, 1)',
-                        backgroundColor: 'rgba(0, 48, 130, 0.1)', /* Color de relleno sugerido */
-                        borderWidth: 2,
-                        fill: true, /* Rellena el área bajo la línea */
-                        tension: 0.1 /* Suaviza la línea */
+                        borderColor: '#002B7A',
+                        backgroundColor: 'rgba(219, 225, 255, 0.55)',
+                        pointBackgroundColor: '#002B7A',
+                        pointBorderColor: '#FFFFFF',
+                        pointBorderWidth: 1.5,
+                        pointRadius: 4.5,
+                        pointHoverRadius: 6,
+                        borderWidth: 2.5,
+                        fill: true,
+                        tension: 0.25
                     }]
                 },
-                /* --- AÑADE ESTE BLOQUE DE OPCIONES --- */
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false, // ¡Esta es la opción clave!
+                    maintainAspectRatio: false,
                     plugins: {
-                        legend: {
-                            display: false // Oculta la leyenda para un look más limpio si solo hay una línea
-                        },
-                        title: {
-                            display: true,
-                            text: 'Flujo de Tickets por Hora (Hoy)'
-                        }
+                        legend: { display: false },
+                        title: { display: false }
                     },
                     scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                color: '#444651',
+                                font: { family: fontMono, size: 11 }
+                            }
+                        },
                         y: {
-                            beginAtZero: true
+                            beginAtZero: true,
+                            grid: { color: '#E0E3E5' },
+                            ticks: {
+                                precision: 0,
+                                color: '#444651',
+                                font: { family: fontMono, size: 11 }
+                            }
                         }
                     }
                 }
             });
         } catch (e) {
-            console.error("Error al crear gráfico de Líneas:", e);
+            console.error('Error al crear gráfico de Líneas:', e);
         }
     });
 </script>

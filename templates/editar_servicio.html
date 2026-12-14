@@ -1,41 +1,139 @@
 {% extends 'base.html' %}
-{% block title %}Editar Servicio{% endblock %}
+
+{% block title %}Editar Servicio — Universidad de La Serena{% endblock %}
+
 {% block body_class %}form-body{% endblock %}
+
 {% block content %}
-<div class="form-container">
-    <header class="main-header-form">
-        <img src="{{ url_for('static', filename='images/logo_uls_blanco.png') }}" alt="Logo ULS" class="logo">
-    </header>
-    <h2>Editando Servicio: {{ servicio.nombre_modulo }}</h2>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash-message {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-    <form method="post" novalidate>
-        {{ form.hidden_tag() }}
-        <div class="form-group">
-            {{ form.nombre_modulo.label }}
-            {{ form.nombre_modulo(class='form-control') }}
+<!-- Encabezado Institucional -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            <h1>Panel de Administración</h1>
+            <p>Proceso de Admisión 2027</p>
         </div>
-        <div class="form-group">
-            {{ form.prefijo_ticket.label }}
-            {{ form.prefijo_ticket(class='form-control') }}
-        </div>
-        <div class="form-group">
-            {{ form.visible_en_pantalla(class='form-check-input', style="width: 20px; height: 20px;") }}
-            <label for="visible_en_pantalla" style="margin: 0;">
-                Mostrar llamados en Pantalla Pública
-            </label>
-        </div>
-        <div class="form-group">
-            {{ form.color_hex.label }}
-            {{ form.color_hex(class='form-control') }}
-        </div>
-        {{ form.submit(class='btn-submit') }}
-    </form>
-    <a href="{{ url_for('gestionar_servicios') }}" class="link-volver">Volver a la lista</a>
-</div>
+    </div>
+
+    <nav class="header-nav" aria-label="Navegación de retorno">
+        <a href="{{ url_for('gestionar_servicios') }}" class="btn-header-outline btn-header-back">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>Volver a la lista</span>
+        </a>
+    </nav>
+</header>
+
+<!-- Formulario Centrado -->
+<main class="registro-main">
+    <div class="registro-card-wrapper">
+        <article class="registro-card">
+            <header class="registro-card-header">
+                <h2>Editando Servicio: {{ servicio.nombre_modulo }}</h2>
+                <p>Actualice el nombre del módulo, prefijo de ticket, visibilidad en sala y color identificador.</p>
+            </header>
+
+            <div class="registro-card-body">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="registro-flashes" role="alert">
+                            {% for category, message in messages %}
+                                <div class="flash-message flash-with-icon {{ category }}">
+                                    {% if category == 'error' or category == 'danger' %}
+                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                    {% elif category == 'success' %}
+                                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                    {% else %}
+                                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                    {% endif %}
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form id="edit-service-form" method="post" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <!-- Nombre del Servicio / Módulo -->
+                    <div class="form-group">
+                        {{ form.nombre_modulo.label }}
+                        {{ form.nombre_modulo(class='form-control', autocomplete='off') }}
+                        {% for error in form.nombre_modulo.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Prefijo y Color en 2 columnas -->
+                    <div class="form-row-2col">
+                        <div class="form-group">
+                            {{ form.prefijo_ticket.label }}
+                            {{ form.prefijo_ticket(class='form-control input-mono tabular-nums', autocomplete='off') }}
+                            {% for error in form.prefijo_ticket.errors %}
+                                <span class="field-error">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-group">
+                            {{ form.color_hex.label }}
+                            <div class="color-input-group">
+                                <input type="color"
+                                       id="color-picker-preview"
+                                       class="color-picker-native"
+                                       value="{{ form.color_hex.data if form.color_hex.data and form.color_hex.data|length == 7 else '#002B7A' }}"
+                                       aria-label="Seleccionar color identificador">
+                                {{ form.color_hex(class='form-control input-mono tabular-nums', placeholder='#002B7A', autocomplete='off') }}
+                            </div>
+                            {% for error in form.color_hex.errors %}
+                                <span class="field-error">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Visibilidad en Pantalla Pública -->
+                    <label for="{{ form.visible_en_pantalla.id }}" class="preferencial-box">
+                        {{ form.visible_en_pantalla(class='preferencial-check check-primary') }}
+                        <span class="preferencial-text">
+                            <span class="preferencial-title">Mostrar llamados en Pantalla Pública</span>
+                            <span class="preferencial-desc">Los turnos emitidos para este servicio aparecerán en los televisores de sala.</span>
+                        </span>
+                    </label>
+
+                    <!-- Botón Guardar Cambios -->
+                    <button type="submit" class="btn-action primary btn-registro-submit">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                        <span>{{ form.submit.label.text }}</span>
+                    </button>
+                </form>
+            </div>
+        </article>
+    </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        const hexInput = document.getElementById('{{ form.color_hex.id }}');
+        const colorPicker = document.getElementById('color-picker-preview');
+
+        if (hexInput && colorPicker) {
+            const valorInicial = hexInput.value.trim();
+            if (/^#[0-9A-Fa-f]{6}$/.test(valorInicial)) {
+                colorPicker.value = valorInicial;
+            }
+
+            colorPicker.addEventListener('input', function() {
+                hexInput.value = colorPicker.value.toUpperCase();
+            });
+
+            hexInput.addEventListener('input', function() {
+                const val = hexInput.value.trim();
+                if (/^#[0-9A-Fa-f]{6}$/.test(val)) {
+                    colorPicker.value = val;
+                }
+            });
+        }
+    });
+</script>
 {% endblock %}

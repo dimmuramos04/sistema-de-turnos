@@ -1,125 +1,278 @@
 {% extends 'base.html' %}
-{% block title %}Gestión de Servicios{% endblock %}
+
+{% block title %}Gestión de Servicios — Universidad de La Serena{% endblock %}
+
 {% block body_class %}form-body{% endblock %}
 
 {% block content %}
-<div class="panel-container">
-    <div class="panel-header">
-        <h3>Panel de Administración</h3>
-        <a href="{{ url_for('logout') }}" class="btn-logout">Cerrar Sesión</a>
+<!-- Encabezado Institucional de Administración -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            <h1>Panel de Administración</h1>
+            <p>Proceso de Admisión 2027</p>
+        </div>
     </div>
 
-    <div class="admin-body">
-        <div class="admin-nav">
-            <a href="{{ url_for('admin_dashboard') }}" class="nav-item {% if request.endpoint == 'admin_dashboard' %}active{% endif %}">Dashboard</a>
-            <a href="{{ url_for('gestionar_usuarios') }}" class="nav-item {% if request.endpoint == 'gestionar_usuarios' %}active{% endif %}">Gestión de Usuarios</a>
-            <a href="{{ url_for('gestionar_servicios') }}" class="nav-item {% if request.endpoint == 'gestionar_servicios' %}active{% endif %}">Gestión de Servicios</a>
+    <nav class="header-nav" aria-label="Sesión administrativa">
+        <div class="module-chip">
+            <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+            <span>Administrador</span>
         </div>
 
-        <div class="admin-content">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="flash-message {{ category }}">{{ message }}</div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}   
+        <a href="{{ url_for('cambiar_contrasena') }}" class="btn-header-outline" title="Cambiar mi contraseña">
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span>Cambiar Clave</span>
+        </a>
 
-            <div class="toolbar">
-                <a href="{{ url_for('crear_servicio') }}" class="btn-add">Añadir Nuevo Servicio</a>
+        <a href="{{ url_for('logout') }}" class="btn-header-outline btn-header-logout">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Cerrar Sesión</span>
+        </a>
+    </nav>
+</header>
+
+<!-- Navegación Secundaria de Administración -->
+<nav class="admin-subnav" aria-label="Secciones de administración">
+    <div class="admin-subnav-inner">
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-subnav-link">
+            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+            <span>Dashboard</span>
+        </a>
+        <a href="{{ url_for('gestionar_usuarios') }}" class="admin-subnav-link">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            <span>Gestión de Usuarios</span>
+        </a>
+        <a href="{{ url_for('gestionar_servicios') }}" aria-current="page" class="admin-subnav-link active">
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+            <span>Gestión de Servicios</span>
+        </a>
+    </div>
+</nav>
+
+<!-- Contenido Principal -->
+<main class="admin-main">
+
+    <!-- Mensajes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="admin-flashes" role="status">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-with-icon {{ category }}">
+                        {% if category == 'error' or category == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        {% elif category == 'success' %}
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
             </div>
+        {% endif %}
+    {% endwith %}
 
-            <table class="user-table">
+    <!-- Barra de Título y Acción Principal -->
+    <div class="admin-page-header">
+        <div class="admin-page-heading">
+            <h2>Gestión de Servicios</h2>
+            <p>Configuración de módulos de atención, prefijos de ticket, colores identificadores y calibración de rollos.</p>
+        </div>
+
+        <a href="{{ url_for('crear_servicio') }}" class="btn-action primary btn-admin-primary">
+            <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+            <span>Añadir Nuevo Servicio</span>
+        </a>
+    </div>
+
+    <!-- Tarjeta con Tabla de Servicios -->
+    <article class="admin-table-card">
+        <div class="admin-table-wrapper">
+            <table class="uls-data-table">
                 <thead>
                     <tr>
-                        <th>Nombre del Módulo</th>
-                        <th>Prefijo Ticket</th>
-                        <th>Color</th>
-                        <th>Acciones</th>
+                        <th scope="col">Nombre del Módulo</th>
+                        <th scope="col">Prefijo Ticket</th>
+                        <th scope="col">Color</th>
+                        <th scope="col" class="col-actions">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for servicio in servicios %}
                     <tr>
-                        <td>{{ servicio.nombre_modulo }}</td>
-                        <td>{{ servicio.prefijo_ticket }}</td>
+                        <td class="cell-strong">{{ servicio.nombre_modulo }}</td>
                         <td>
-                            <span class="color-swatch" style="--service-color: {{ servicio.color_hex }};"></span>
-                            {{ servicio.color_hex }}
+                            <span class="prefix-pill tabular-nums" style="--service-color: {{ servicio.color_hex or 'var(--uls-primary)' }};">
+                                {{ servicio.prefijo_ticket }}
+                            </span>
                         </td>
-                        <td class="acciones">
-                            <a href="{{ url_for('editar_servicio', service_id=servicio.id) }}" class="btn-action edit">Editar</a>
-
-                            <button type="button" class="btn-action" style="background-color: #ffc107; border: none; cursor: pointer; color: black; margin-right: 5px;" 
-                                    data-bs-toggle="modal" data-bs-target="#modalCalibrar{{ servicio.id }}">
-                                Calibrar
-                            </button>
-
-                            <div class="modal fade" id="modalCalibrar{{ servicio.id }}" tabindex="-1" aria-hidden="true" style="text-align: left; font-weight: normal;">
-                                <div class="modal-dialog">
-                                    <div class="modal-content">
-                                        <div class="modal-header" style="background-color: #ffc107;">
-                                            <h5 class="modal-title" style="color: black;">🛠 Calibrar: {{ servicio.nombre_modulo }}</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                                        </div>
-                                        
-                                        <form action="{{ url_for('calibrar_servicio') }}" method="POST">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <input type="hidden" name="servicio_id" value="{{ servicio.id }}">
-
-                                            <div class="modal-body" style="color: #333;">
-                                                <p class="small text-muted">
-                                                    Ajusta estos valores <strong>solo</strong> para igualar el sistema con el número físico del rollo de papel actual.
-                                                </p>
-                                                
-                                                <div class="mb-3">
-                                                    <label class="form-label">Última Letra impresa:</label>
-                                                    <select name="letra_manual" class="form-select" style="width: 100%; padding: 5px;">
-                                                        <option value="A" {% if servicio.letra_actual == 'A' %}selected{% endif %}>A</option>
-                                                        <option value="B" {% if servicio.letra_actual == 'B' %}selected{% endif %}>B</option>
-                                                        <option value="C" {% if servicio.letra_actual == 'C' %}selected{% endif %}>C</option>
-                                                        <option value="D" {% if servicio.letra_actual == 'D' %}selected{% endif %}>D</option>
-                                                        <option value="E" {% if servicio.letra_actual == 'E' %}selected{% endif %}>E</option>
-                                                    </select>
-                                                </div>
-                                                
-                                                <div class="mb-3">
-                                                    <label class="form-label">Último Número impreso:</label>
-                                                    <input type="number" name="numero_manual" class="form-control" 
-                                                           value="{{ servicio.numero_actual }}" min="0" max="99" required style="width: 100%; padding: 5px;">
-                                                </div>
-
-                                                <div class="alert alert-warning small" style="margin-top: 10px; background-color: #fff3cd; padding: 10px; border-radius: 5px;">
-                                                    El próximo ticket que salga será el siguiente al que pongas aquí (+1).
-                                                </div>
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                                <button type="submit" class="btn btn-warning" style="background-color: #ffc107; border: none;">Guardar Sincronización</button>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
+                        <td>
+                            <div class="service-color-cell">
+                                <span class="service-color-dot" style="background-color: {{ servicio.color_hex or 'var(--uls-primary)' }};" aria-hidden="true"></span>
+                                <span class="cell-mono cell-muted tabular-nums">{{ servicio.color_hex }}</span>
                             </div>
+                        </td>
+                        <td class="col-actions">
+                            <div class="table-actions-group">
+                                <!-- Editar -->
+                                <a href="{{ url_for('editar_servicio', service_id=servicio.id) }}" class="btn-table btn-table-edit">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                    <span>Editar</span>
+                                </a>
 
-                            <form action="{{ url_for('reset_servicio', service_id=servicio.id) }}" method="post" style="display: inline;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn-action" style="background-color: #17a2b8; border: none; cursor: pointer; color: white;" 
-                                onclick="return confirm('¿Estás seguro de reiniciar el contador a A00?\n\n⚠️ ¡ADVERTENCIA CRÍTICA!\nEsta acción BORRARÁ permanentemente todos los tickets de este servicio de la base de datos.\n\nSi estos son datos reales, asegúrate de haber descargado el reporte CSV ANTES de aceptar, o perderás la información.\n\n¿Deseas continuar de todos modos?');">
-                                    Reiniciar
+                                <!-- Calibrar Rollo (abre modal único) -->
+                                <button type="button"
+                                        class="btn-table btn-table-calibrate"
+                                        data-calibrar-btn
+                                        data-servicio-id="{{ servicio.id }}"
+                                        data-servicio-nombre="{{ servicio.nombre_modulo }}"
+                                        data-letra="{{ servicio.letra_actual or 'A' }}"
+                                        data-numero="{{ servicio.numero_actual if servicio.numero_actual is not none else 0 }}">
+                                    <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                                    <span>Calibrar</span>
                                 </button>
-                            </form>
 
-                            <form action="{{ url_for('eliminar_servicio', service_id=servicio.id) }}" method="post" onsubmit="return confirm('¿Estás seguro de que quieres eliminar este servicio? No se podrá eliminar si tiene tickets asociados.');" style="display: inline;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn-action delete">Eliminar</button>
-                            </form>
+                                <!-- Reiniciar Contador (borra tickets del servicio) -->
+                                <form action="{{ url_for('reset_servicio', service_id=servicio.id) }}"
+                                      method="post"
+                                      class="table-action-form"
+                                      onsubmit="return confirm('¿Estás seguro de reiniciar el contador a A00?\n\n⚠️ ¡ADVERTENCIA CRÍTICA!\nEsta acción BORRARÁ permanentemente todos los tickets de este servicio de la base de datos.\n\nSi estos son datos reales, asegúrate de haber descargado el reporte CSV ANTES de aceptar, o perderás la información.\n\n¿Deseas continuar de todos modos?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-table btn-table-reset">
+                                        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+                                        <span>Reiniciar</span>
+                                    </button>
+                                </form>
+
+                                <!-- Eliminar Servicio -->
+                                <form action="{{ url_for('eliminar_servicio', service_id=servicio.id) }}"
+                                      method="post"
+                                      class="table-action-form"
+                                      onsubmit="return confirm('¿Estás seguro de que quieres eliminar este servicio? No se podrá eliminar si tiene tickets asociados.');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-table btn-table-delete">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                        <span>Eliminar</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="4" class="table-empty-cell">
+                            No hay servicios registrados para mostrar.
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+    </article>
+
+</main>
+
+<!-- Modal Único de Calibración de Rollo (POST real con CSRF) -->
+<div id="modal-calibrar" class="uls-modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="modal-calibrar-titulo">
+    <div class="uls-modal-dialog">
+        <header class="uls-modal-header">
+            <div class="uls-modal-title-group">
+                <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+                <h3 id="modal-calibrar-titulo">Calibrar Servicio</h3>
+            </div>
+            <button type="button" id="cerrar-modal-calibrar" class="uls-modal-close" aria-label="Cerrar ventana">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+        </header>
+
+        <form action="{{ url_for('calibrar_servicio') }}" method="POST" class="uls-modal-body">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" id="modal-servicio-id" name="servicio_id" value="">
+
+            <p class="uls-modal-desc">
+                Ajusta estos valores <strong>solo</strong> para igualar el sistema con el número físico del rollo de papel actual en
+                <strong id="modal-servicio-nombre" class="uls-modal-service-name"></strong>.
+            </p>
+
+            <div class="form-row-2col">
+                <div class="form-group">
+                    <label for="letra-manual">Última Letra impresa</label>
+                    <select id="letra-manual" name="letra_manual" class="form-control">
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                        <option value="E">E</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="numero-manual">Último Número impreso</label>
+                    <input id="numero-manual" name="numero_manual" type="number" min="0" max="99" value="0" required class="form-control input-mono tabular-nums">
+                </div>
+            </div>
+
+            <div class="uls-modal-info">
+                <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                <p>El próximo ticket que salga será el siguiente al que pongas aquí (+1).</p>
+            </div>
+
+            <div class="uls-modal-footer">
+                <button type="button" id="cancelar-modal-calibrar" class="btn-modal-cancel">Cancelar</button>
+                <button type="submit" class="btn-action primary btn-modal-save">
+                    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                    <span>Guardar Sincronización</span>
+                </button>
+            </div>
+        </form>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', function() {
+        const modal = document.getElementById('modal-calibrar');
+        const servicioIdInput = document.getElementById('modal-servicio-id');
+        const nombreEl = document.getElementById('modal-servicio-nombre');
+        const letraSelect = document.getElementById('letra-manual');
+        const numeroInput = document.getElementById('numero-manual');
+        const closeBtn = document.getElementById('cerrar-modal-calibrar');
+        const cancelBtn = document.getElementById('cancelar-modal-calibrar');
+
+        function cerrarModal() {
+            if (modal) modal.hidden = true;
+        }
+
+        document.querySelectorAll('[data-calibrar-btn]').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                if (!modal) return;
+                servicioIdInput.value = btn.dataset.servicioId || '';
+                nombreEl.textContent = btn.dataset.servicioNombre || '';
+                letraSelect.value = btn.dataset.letra || 'A';
+                numeroInput.value = (btn.dataset.numero !== undefined && btn.dataset.numero !== '') ? btn.dataset.numero : '0';
+                modal.hidden = false;
+                numeroInput.focus();
+            });
+        });
+
+        [closeBtn, cancelBtn].forEach(function(el) {
+            if (el) el.addEventListener('click', cerrarModal);
+        });
+
+        if (modal) {
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) cerrarModal();
+            });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && modal && !modal.hidden) {
+                cerrarModal();
+            }
+        });
+    });
+</script>
 {% endblock %}

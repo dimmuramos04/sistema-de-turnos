@@ -1,161 +1,151 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tu Turno - ULS</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    <link rel="icon" href="{{ url_for('static', filename='images/favicon.png') }}">
-    <style>
-        /* Estilos específicos para móvil (muy ligeros) */
-        body { background-color: #f4f6f9; min-height: 100vh; display: flex; flex-direction: column; }
-        .mobile-container { padding: 20px; text-align: center; flex-grow: 1; display: flex; flex-direction: column; justify-content: center; }
-        .card { background: white; border-radius: 15px; padding: 30px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 20px; }
-        .ticket-number { font-size: 4.5rem; font-weight: 800; color: #333; line-height: 1; margin: 10px 0; }
-        .status-badge { display: inline-block; padding: 5px 15px; border-radius: 20px; font-weight: bold; font-size: 0.9rem; margin-bottom: 15px; }
-        .status-espera { background: #e3f2fd; color: #0d47a1; }
-        .status-atencion { background: #d4edda; color: #155724; animation: parpadeo 1.5s infinite; }
-        .status-finalizado { background: #e2e3e5; color: #383d41; }
-        .info-espera { font-size: 1.2rem; color: #666; margin-top: 10px; }
-        .espera-count { font-weight: bold; color: var(--azul-uls); font-size: 1.4rem; }
-        
-        @keyframes parpadeo { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
-        
-        /* Ocultar elementos si finalizó */
-        .hidden { display: none; }
-    </style>
-</head>
-<body>
-    
-    <header style="background: var(--azul-uls); padding: 15px; text-align: center;">
-        <img src="{{ url_for('static', filename='images/logo_uls_blanco.png') }}" alt="Logo ULS" style="height: 40px;">
-    </header>
+{% extends 'base.html' %}
 
-    <div class="mobile-container">
-        
-        <div class="card">
-            <div id="status-badge" class="status-badge {{ 'status-finalizado' if finalizado else 'status-espera' }}">
-                {% if finalizado %} Atendido {% else %} En Espera {% endif %}
+{% block title %}Tu Turno — Universidad de La Serena{% endblock %}
+
+{% block body_class %}form-body{% endblock %}
+
+{% block content %}
+<!-- Encabezado Institucional Móvil -->
+<header class="mobile-header">
+    <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="mobile-logo">
+</header>
+
+<!-- Contenido Principal Móvil -->
+<main class="mobile-main">
+
+    <!-- Tarjeta Principal del Ticket -->
+    <article class="mobile-card">
+        <span id="status-badge" class="status-badge {{ 'status-finalizado' if finalizado else 'status-espera' }}" role="status">
+            <i id="status-icon" class="fa-solid {{ 'fa-circle-check' if finalizado else 'fa-clock' }}" aria-hidden="true"></i>
+            <span id="status-text">{{ 'Atendido' if finalizado else 'En Espera' }}</span>
+        </span>
+
+        <p class="mobile-label">Tu número es:</p>
+
+        <div class="mobile-ticket-number tabular-nums" style="color: {{ ticket.servicio.color_hex or 'var(--uls-primary)' }};">
+            {{ ticket.numero_ticket }}
+        </div>
+
+        <p class="mobile-service-name">{{ ticket.modulo_solicitado }}</p>
+    </article>
+
+    {% if not finalizado %}
+
+    <!-- Sección de Espera en Vivo -->
+    <section id="info-section" class="mobile-card" aria-label="Estado de espera">
+        <p class="mobile-wait-label">Personas antes de ti</p>
+        <div id="personas-antes" class="mobile-wait-count tabular-nums">{{ espera }}</div>
+        <p class="mobile-wait-hint">
+            No cierres esta pestaña. Te avisaremos cuando sea tu turno.
+        </p>
+    </section>
+
+    <!-- Sugerencia de Trámite Online (alta demanda) -->
+    {% set servicios_con_online = ['Matrícula', 'PACE'] %}
+    {% if espera > 10 and ticket.servicio.nombre_modulo in servicios_con_online %}
+    <aside id="online-suggestion" class="mobile-online-card" aria-label="Alternativa de trámite en línea">
+        <div class="mobile-online-body">
+            <i class="fa-solid fa-globe mobile-online-icon" aria-hidden="true"></i>
+            <div class="mobile-online-text">
+                <h2>¿Prefieres no esperar?</h2>
+                <p>
+                    Hay alta demanda en <strong>{{ ticket.servicio.nombre_modulo }}</strong>.
+                    Recuerda que este trámite también se puede realizar en línea.
+                </p>
             </div>
-            
-            <p style="margin: 0; color: #888; font-size: 0.9rem;">Tu número es:</p>
-            <div class="ticket-number" style="color: {{ ticket.servicio.color_hex }}">
-                {{ ticket.numero_ticket }}
-            </div>
-            <p style="margin: 0; font-weight: 500;">{{ ticket.modulo_solicitado }}</p>
         </div>
+        <a href="https://admision.userena.cl/" target="_blank" rel="noopener noreferrer" class="btn-action primary mobile-btn-full">
+            <span>Ir a Portal Online</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    </aside>
+    {% endif %}
 
-        {% if not finalizado %}
-        <div id="info-section" class="card">
-            <p class="info-espera">
-                Personas antes de ti:<br>
-                <span id="personas-antes" class="espera-count">{{ espera }}</span>
-            </p>
-            <p style="font-size: 0.85rem; color: #999; margin-top: 10px;">
-                No cierres esta pestaña.<br>Te avisaremos cuando sea tu turno.
-            </p>
-        </div>
+    <!-- Alerta de Llamado Activo (oculta hasta que sea su turno) -->
+    <section id="alerta-llamado" class="mobile-call-alert" role="alert" style="display: none;">
+        <i class="fa-solid fa-bell mobile-alert-icon" aria-hidden="true"></i>
+        <h2>¡Es tu turno!</h2>
+        <p>Por favor acércate al:</p>
+        <div id="modulo-destino" class="mobile-modulo-destino tabular-nums">Módulo ?</div>
+    </section>
 
-        {% set servicios_con_online = ['Matrícula', 'PACE'] %}
+    {% else %}
 
-        {% if not finalizado and espera > 10 and ticket.servicio.nombre_modulo in servicios_con_online %}
-    
-        <div class="card" style="background-color: #e3f2fd; border-left: 5px solid #003082; text-align: left; margin-top: 15px;">
-            <p style="margin: 0; font-size: 0.95rem; color: #003082;">
-                <strong>¿Prefieres no esperar?</strong><br>
-                Vemos que hay mucha demanda en <strong>{{ ticket.servicio.nombre_modulo }}</strong>. 
-                Recuerda que este trámite también se puede hacer online.
-            </p>
-            <a href="https://admision.userena.cl/" target="_blank" style="display: block; margin-top: 10px; color: #003082; font-weight: bold; text-decoration: none;">
-                Ir a Portal Online &rarr;
-            </a>
-        </div>
+    <!-- Vista cuando el Ticket ya fue Atendido -->
+    <section class="mobile-card mobile-finished-card">
+        <i class="fa-solid fa-circle-check mobile-finished-icon" aria-hidden="true"></i>
+        <p class="mobile-finished-text">Este ticket ya fue atendido.</p>
+        <a href="https://userena.cl" target="_blank" rel="noopener noreferrer" class="btn-action primary mobile-btn-full">
+            <span>Ir al sitio de la ULS</span>
+            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    </section>
 
     {% endif %}
 
-        <div id="alerta-llamado" class="card" style="display: none; background-color: #d4edda; border: 2px solid #28a745;">
-            <h2 style="color: #155724; margin-top: 0;">¡ES TU TURNO!</h2>
-            <p style="font-size: 1.2rem;">Por favor acércate al:</p>
-            <div id="modulo-destino" style="font-size: 2.5rem; font-weight: bold; color: #155724;">
-                Módulo ?
-            </div>
-        </div>
-        {% else %}
-        <div class="card">
-            <p>Este ticket ya fue atendido.</p>
-            <a href="https://userena.cl" style="color: var(--azul-uls);">Ir al sitio de la ULS</a>
-        </div>
-        {% endif %}
+</main>
+{% endblock %}
 
-    </div>
-
-    {% if not finalizado %}
-    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
-    <script>
-        // Conexión
+{% block scripts %}
+{% if not finalizado %}
+<script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', () => {
         const socket = io();
-        const miTicketId = {{ ticket.id }};
-        const miServicio = "{{ ticket.servicio.nombre_modulo }}";
+        const miTicketId = {{ ticket.id | tojson }};
+        const miServicio = {{ ticket.servicio.nombre_modulo | tojson }};
 
-        // Elementos DOM
         const elPersonas = document.getElementById('personas-antes');
         const elStatus = document.getElementById('status-badge');
+        const elStatusIcon = document.getElementById('status-icon');
+        const elStatusText = document.getElementById('status-text');
         const sectionInfo = document.getElementById('info-section');
+        const sectionOnline = document.getElementById('online-suggestion');
         const sectionAlerta = document.getElementById('alerta-llamado');
         const elModuloDestino = document.getElementById('modulo-destino');
 
         socket.on('connect', () => {
-            console.log("Conectado para seguimiento...");
-            // Nos unimos a la sala 'pantalla_publica' para escuchar los llamados globales
-            socket.emit('join', {room: 'pantalla_publica'});
+            console.log('Conectado para seguimiento de turno...');
+            socket.emit('join', { room: 'pantalla_publica' });
         });
 
-        // 1. ESCUCHAR NUEVOS REGISTROS (Para actualizar la fila si fuese necesario)
-        // Nota: En tu sistema actual, que llegue alguien NUEVO no cambia cuántos hay ANTES de mí.
-        // Así que no necesitamos lógica compleja aquí, solo si quisiéramos mostrar "Tiempo estimado".
-
-        // 2. ESCUCHAR LLAMADOS (Aquí está la magia)
         socket.on('nuevo_llamado', (data) => {
+            if (!data || !data.llamado) return;
             const llamado = data.llamado;
 
-            // CASO A: ¡SOY YO!
+            // CASO A: ¡ES MI TURNO!
             if (llamado.id_ticket == miTicketId) {
-                // 1. Cambio visual fuerte
-                elStatus.textContent = "¡TE ESTÁN LLAMANDO!";
-                elStatus.className = "status-badge status-atencion";
-                
-                sectionInfo.style.display = 'none'; // Ocultar contador
-                sectionAlerta.style.display = 'block'; // Mostrar alerta
-                elModuloDestino.textContent = "Módulo " + llamado.numero_meson;
+                if (elStatus) elStatus.className = 'status-badge status-atencion';
+                if (elStatusIcon) elStatusIcon.className = 'fa-solid fa-bullhorn';
+                if (elStatusText) elStatusText.textContent = '¡Te están llamando!';
 
-                // 2. Vibración (funciona en Android)
-                if (navigator.vibrate) navigator.vibrate([500, 200, 500]);
+                if (sectionInfo) sectionInfo.style.display = 'none';
+                if (sectionOnline) sectionOnline.style.display = 'none';
+                if (sectionAlerta) sectionAlerta.style.display = 'flex';
+                if (elModuloDestino) elModuloDestino.textContent = 'Módulo ' + llamado.numero_meson;
 
-                // 3. LA OPTIMIZACIÓN: DESCONECTAR
-                console.log("Es mi turno. Desconectando socket para ahorrar recursos.");
-                socket.disconnect(); 
+                // Vibración en dispositivos compatibles
+                if (navigator.vibrate) {
+                    navigator.vibrate([500, 200, 500]);
+                }
+
+                // Desconexión inmediata para liberar memoria/sockets en Render
+                console.log('Es mi turno. Desconectando socket para ahorrar recursos.');
+                socket.disconnect();
             }
-            
-            // CASO B: NO SOY YO, PERO ES DE MI SERVICIO
-            // (Significa que la fila avanzó)
+            // CASO B: AVANZÓ LA FILA DE MI SERVICIO
             else if (llamado.nombre_modulo == miServicio) {
-                
-                // Solo restamos si NO es un re-llamado.
-                // Si es re-llamado, significa que ya lo descontamos antes.
-                if (llamado.es_rellamado === false) {
-                    
-                    let actuales = parseInt(elPersonas.textContent);
-                    if (actuales > 0) {
+                if (llamado.es_rellamado === false && elPersonas) {
+                    const actuales = parseInt(elPersonas.textContent, 10);
+                    if (!isNaN(actuales) && actuales > 0) {
                         elPersonas.textContent = actuales - 1;
-                        
-                        // Animación visual
-                        elPersonas.style.color = 'red';
-                        setTimeout(() => elPersonas.style.color = '', 300);
+                        elPersonas.classList.add('is-updated');
+                        setTimeout(() => elPersonas.classList.remove('is-updated'), 400);
                     }
                 }
             }
         });
-    </script>
-    {% endif %}
-</body>
-</html>
+    });
+</script>
+{% endif %}
+{% endblock %}

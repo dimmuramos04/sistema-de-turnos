@@ -1,31 +1,112 @@
 {% extends 'base.html' %}
-{% block title %}Iniciar Sesión{% endblock %}
-{% block body_class %}form-body{% endblock %}
-{% block content %}
-<div class="form-container">
-    <header class="main-header-form">
-        <img src="{{ url_for('static', filename='images/logo_uls_blanco.png') }}" alt="Logo ULS" class="logo">
-    </header>
-    <h2>Acceso Personal</h2>
-    <form method="post" novalidate>
-        {{ form.hidden_tag() }}
-        <div class="form-group">
-            {{ form.username.label }}
-            {{ form.username(class='form-control') }}
-        </div>
-        <div class="form-group">
-            {{ form.password.label }}
-            {{ form.password(class='form-control') }}
-        </div>
-        {{ form.submit(class='btn-submit') }}
-    </form>
 
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash-message {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
+{% block title %}Iniciar Sesión — Universidad de La Serena{% endblock %}
+
+{% block body_class %}form-body{% endblock %}
+
+{% block content %}
+<main class="login-main">
+    <div class="login-wrapper">
+
+        <!-- Tarjeta de Acceso Institucional -->
+        <article class="login-card">
+            <!-- Encabezado con Logotipo Horizontal ULS -->
+            <header class="login-card-header">
+                <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+                <p class="login-system-tag">Sistema de Turnos · Proceso de Admisión 2027</p>
+            </header>
+
+            <!-- Cuerpo del Formulario -->
+            <div class="login-card-body">
+                <div class="login-intro">
+                    <h1>Acceso Personal</h1>
+                    <p>Ingrese sus credenciales institucionales para continuar.</p>
+                </div>
+
+                <form id="login-form" method="post" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <!-- Campo Usuario -->
+                    <div class="form-group">
+                        {{ form.username.label }}
+                        <div class="login-input-wrapper">
+                            <i class="fa-solid fa-user login-input-icon" aria-hidden="true"></i>
+                            {{ form.username(class='form-control', placeholder='nombre.usuario', autocomplete='username', autofocus=True) }}
+                        </div>
+                        {% for error in form.username.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Campo Contraseña -->
+                    <div class="form-group">
+                        {{ form.password.label }}
+                        <div class="login-input-wrapper has-toggle">
+                            <i class="fa-solid fa-lock login-input-icon" aria-hidden="true"></i>
+                            {{ form.password(class='form-control', placeholder='••••••••', autocomplete='current-password') }}
+                            <button id="toggle-password" type="button" class="btn-toggle-password" aria-label="Mostrar contraseña">
+                                <i id="toggle-password-icon" class="fa-regular fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        {% for error in form.password.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Mensajes Flash -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            <div class="login-flashes" role="alert">
+                                {% for category, message in messages %}
+                                    <div class="flash-message flash-with-icon {{ category }}">
+                                        {% if category == 'error' or category == 'danger' %}
+                                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                        {% elif category == 'success' %}
+                                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                        {% else %}
+                                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                        {% endif %}
+                                        <span>{{ message }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- Botón Ingresar -->
+                    <button type="submit" class="btn-action primary btn-login-submit">
+                        <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i>
+                        <span>{{ form.submit.label.text }}</span>
+                    </button>
+                </form>
+            </div>
+        </article>
+
+        <p class="login-institutional-note">
+            Universidad de La Serena · Proceso de Admisión 2027
+        </p>
+
     </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script type="text/javascript">
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleBtn = document.getElementById('toggle-password');
+        const passwordInput = document.getElementById('{{ form.password.id }}');
+        const toggleIcon = document.getElementById('toggle-password-icon');
+
+        if (toggleBtn && passwordInput && toggleIcon) {
+            toggleBtn.addEventListener('click', () => {
+                const isPassword = passwordInput.type === 'password';
+                passwordInput.type = isPassword ? 'text' : 'password';
+
+                toggleIcon.classList.toggle('fa-eye', !isPassword);
+                toggleIcon.classList.toggle('fa-eye-slash', isPassword);
+                toggleBtn.setAttribute('aria-label', isPassword ? 'Ocultar contraseña' : 'Mostrar contraseña');
+            });
+        }
+    });
+</script>
 {% endblock %}

@@ -1,69 +1,141 @@
 {% extends 'base.html' %}
-{% block title %}Gestión de Usuarios{% endblock %}
+
+{% block title %}Gestión de Usuarios — Universidad de La Serena{% endblock %}
+
 {% block body_class %}form-body{% endblock %}
+
 {% block content %}
-<div class="panel-container">
-    <style>
-        .alert { padding: 15px; border-radius: 4px; margin-bottom: 10px; }
-        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
-        .badge-pref { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.85em; font-weight: bold; }
-        .badge-pref.si { background-color: #d4edda; color: #155724; }
-        .badge-pref.no { background-color: #e2e3e5; color: #383d41; }
-    </style>
-    <div class="panel-header">
-        <h3>
-            {% if current_user.rol == 'admin' %}
-                Panel de Administración
-            {% else %}
-                Gestión de Unidad: {{ current_user.modulo_asignado }}
-            {% endif %}
-        </h3>
-        <a href="{{ url_for('logout') }}" class="btn-logout">Cerrar Sesión</a>
-    </div>
-    <div class="admin-body">
-        <div class="admin-nav">
-            {% if current_user.rol == 'admin' %}
-                <a href="{{ url_for('admin_dashboard') }}" class="nav-item">Dashboard</a>
-            {% endif %}
-            <a href="{{ url_for('gestionar_usuarios') }}" class="nav-item active">Gestión de Usuarios</a>
-            {% if current_user.rol == 'admin' %}
-                <a href="{{ url_for('gestionar_servicios') }}" class="nav-item">Gestión de Servicios</a>
-            {% endif %}
-        </div>
-        <div class="admin-content">
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    <div class="flash-messages" style="margin-bottom: 20px;">
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ category }}">{{ message }}</div>
-                        {% endfor %}
-                    </div>
+<!-- Encabezado Institucional de Administración -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            <h1>
+                {% if current_user.rol == 'admin' %}
+                    Panel de Administración
+                {% else %}
+                    Gestión de Unidad: {{ current_user.modulo_asignado }}
                 {% endif %}
-            {% endwith %}
-            {% if current_user.rol == 'admin' %}
-            <div class="toolbar">
-                <a href="{{ url_for('crear_usuario') }}" class="btn-add">Añadir Nuevo Usuario</a>
+            </h1>
+            <p>Proceso de Admisión 2027</p>
+        </div>
+    </div>
+
+    <nav class="header-nav" aria-label="Sesión administrativa">
+        <div class="module-chip">
+            <i class="fa-solid {{ 'fa-user-shield' if current_user.rol == 'admin' else 'fa-users-gear' }}" aria-hidden="true"></i>
+            <span>{{ 'Administrador' if current_user.rol == 'admin' else current_user.nombre_funcionario }}</span>
+        </div>
+
+        <a href="{{ url_for('cambiar_contrasena') }}" class="btn-header-outline" title="Cambiar mi contraseña">
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span>Cambiar Clave</span>
+        </a>
+        
+        <a href="{{ url_for('logout') }}" class="btn-header-outline btn-header-logout">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Cerrar Sesión</span>
+        </a>
+    </nav>
+</header>
+
+<!-- Navegación Secundaria de Administración -->
+<nav class="admin-subnav" aria-label="Secciones de administración">
+    <div class="admin-subnav-inner">
+        {% if current_user.rol == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}" class="admin-subnav-link">
+            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+            <span>Dashboard</span>
+        </a>
+        {% endif %}
+
+        <a href="{{ url_for('gestionar_usuarios') }}" aria-current="page" class="admin-subnav-link active">
+            <i class="fa-solid fa-users" aria-hidden="true"></i>
+            <span>Gestión de Usuarios</span>
+        </a>
+
+        {% if current_user.rol == 'admin' %}
+        <a href="{{ url_for('gestionar_servicios') }}" class="admin-subnav-link">
+            <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+            <span>Gestión de Servicios</span>
+        </a>
+        {% endif %}
+    </div>
+</nav>
+
+<!-- Contenido Principal -->
+<main class="admin-main">
+
+    <!-- Mensajes Flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="admin-flashes" role="status">
+                {% for category, message in messages %}
+                    <div class="flash-message flash-with-icon {{ category }}">
+                        {% if category == 'error' or category == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        {% elif category == 'success' %}
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
             </div>
-            {% endif %}
-            <table class="user-table">
+        {% endif %}
+    {% endwith %}
+
+    <!-- Barra de Título y Acción Principal -->
+    <div class="admin-page-header">
+        <div class="admin-page-heading">
+            <h2>Gestión de Usuarios</h2>
+            <p>
+                {% if current_user.rol == 'admin' %}
+                    Administración de funcionarios, roles, módulos asignados y atención preferencial.
+                {% else %}
+                    Funcionarios y configuración de mesones asignados a la unidad {{ current_user.modulo_asignado }}.
+                {% endif %}
+            </p>
+        </div>
+
+        {% if current_user.rol == 'admin' %}
+        <a href="{{ url_for('crear_usuario') }}" class="btn-action primary btn-admin-primary">
+            <i class="fa-solid fa-user-plus" aria-hidden="true"></i>
+            <span>Añadir Nuevo Usuario</span>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Tarjeta con Tabla de Usuarios -->
+    <article class="admin-table-card">
+        <div class="admin-table-wrapper">
+            <table class="uls-data-table">
                 <thead>
                     <tr>
-                        <th>Nombre Funcionario</th>
-                        <th>Rol</th>
-                        <th>Módulo Asignado</th>
-                        <th>N° Mesón</th>
-                        <th>Preferencial</th>
-                        <th>Acciones</th>
+                        <th scope="col">Nombre Funcionario</th>
+                        <th scope="col">Rol</th>
+                        <th scope="col">Módulo Asignado</th>
+                        <th scope="col">N° Mesón</th>
+                        <th scope="col">Preferencial</th>
+                        <th scope="col" class="col-actions">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for usuario in usuarios %}
                     <tr>
-                        <td>{{ usuario.nombre_funcionario }}</td>
-                        <td>{{ usuario.rol }}</td>
-                        <td>{{ usuario.modulo_asignado or 'N/A' }}</td>
-                        <td>{{ usuario.numero_meson or 'N/A' }}</td>
+                        <td class="cell-strong">{{ usuario.nombre_funcionario }}</td>
+                        <td>
+                            <span class="role-pill {{ 'role-admin' if usuario.rol == 'admin' else 'role-default' }}">
+                                {{ usuario.rol }}
+                            </span>
+                        </td>
+                        <td class="{{ '' if usuario.modulo_asignado else 'cell-muted' }}">
+                            {{ usuario.modulo_asignado or 'N/A' }}
+                        </td>
+                        <td class="cell-mono tabular-nums {{ 'cell-primary' if usuario.numero_meson else 'cell-muted' }}">
+                            {{ usuario.numero_meson or 'N/A' }}
+                        </td>
                         <td>
                             {% if usuario.rol == 'staff' %}
                                 {% if usuario.atiende_preferencial %}
@@ -72,23 +144,42 @@
                                     <span class="badge-pref no">No</span>
                                 {% endif %}
                             {% else %}
-                                N/A
+                                <span class="cell-muted">N/A</span>
                             {% endif %}
                         </td>
-                        <td class="acciones">
-                            <a href="{{ url_for('editar_usuario', user_id=usuario.id) }}" class="btn-action edit">Editar</a>
-                            {% if current_user.rol == 'admin' %}
-                            <form action="{{ url_for('eliminar_usuario', user_id=usuario.id) }}" method="post" onsubmit="return confirm('¿Estás seguro de que quieres eliminar a este usuario?');" style="display: inline;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                <button type="submit" class="btn-action delete">Eliminar</button>
-                            </form>
-                            {% endif %}
+                        <td class="col-actions">
+                            <div class="table-actions-group">
+                                <a href="{{ url_for('editar_usuario', user_id=usuario.id) }}" class="btn-table btn-table-edit">
+                                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                                    <span>Editar</span>
+                                </a>
+
+                                {% if current_user.rol == 'admin' %}
+                                <form action="{{ url_for('eliminar_usuario', user_id=usuario.id) }}"
+                                      method="post"
+                                      onsubmit="return confirm('¿Estás seguro de que quieres eliminar a este usuario?');"
+                                      class="table-action-form">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-table btn-table-delete">
+                                        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                                        <span>Eliminar</span>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="table-empty-cell">
+                            No hay usuarios registrados para mostrar.
                         </td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
-    </div>
-</div>
+    </article>
+
+</main>
 {% endblock %}

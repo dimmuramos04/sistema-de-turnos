@@ -1,92 +1,165 @@
 {% extends 'base.html' %}
 
-{% block title %}Panel de Atención{% endblock %}
+{% block title %}Panel de Atención — Universidad de La Serena{% endblock %}
 
 {% block body_class %}form-body{% endblock %}
 
 {% block content %}
-<div class="panel-container">
+{% include '_logged_in_header.html' %}
+
+<!-- Contenido Principal -->
+<main class="staff-main">
+
+    <!-- Mensajes Flash -->
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash-message-panel {{ category }}">{{ message }}</div>
-            {% endfor %}
+            <div class="staff-flashes" role="status">
+                {% for category, message in messages %}
+                    <div class="flash-message-panel flash-with-icon {{ category }}">
+                        {% if category == 'error' or category == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        {% elif category == 'success' %}
+                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                {% endfor %}
+            </div>
         {% endif %}
     {% endwith %}
-    {% include '_logged_in_header.html' %}
-    <div class="panel-main">
-        <div class="call-section">
+
+    <div class="staff-grid">
+
+        <!-- Columna Izquierda: Control de Atención Actual (5 cols) -->
+        <section class="staff-call-column" aria-label="Control de atención">
+
             {% if ticket_en_atencion %}
-                <h4>Atendiendo a:</h4>
-                <h2 class="ticket-atendido">{{ ticket_en_atencion.numero_ticket }}</h2>
-
-                <h3 class="ticket-rut">RUT: {{ ticket_en_atencion.rut_cliente }}</h3>
-                {% if ticket_en_atencion.registrador %}
-                    <div class="ticket-registrador">
-                        Ticket generado por: <strong>{{ ticket_en_atencion.registrador.nombre_funcionario }}</strong>
+            <!-- Estado A: Ticket en Atención -->
+            <article class="staff-card">
+                <header class="staff-card-header-active">
+                    <div class="staff-card-header-title">
+                        <i class="fa-solid fa-bell" aria-hidden="true"></i>
+                        <h2>Atendiendo a</h2>
                     </div>
-                {% endif %}
-                <div class="action-buttons-container" style="margin-top: 20px;">
-    
-                    <form action="{{ url_for('rellamar_ticket') }}" method="POST" style="display: inline-block;">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
-        
-                        <button type="submit" class="btn-action recall">
-                            <i class="fas fa-bullhorn"></i> Volver a Llamar
-                        </button>
-                    </form>
+                    <span class="badge-en-curso">En Curso</span>
+                </header>
 
-                    <form action="{{ url_for('marcar_ausente') }}" method="POST" 
-                        onsubmit="return confirm('¿Confirmas que el estudiante NO está presente?');" 
-                        style="display: inline-block;">
-        
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
-        
-                        <button type="submit" class="btn-action absent">
-                            <i class="fas fa-user-slash"></i> No Llegó
-                        </button>
-                    </form>
+                <div class="staff-card-body">
+                    <div class="staff-ticket-summary">
+                        <span class="staff-ticket-label">Turno Actual</span>
+                        <div class="ticket-atendido">{{ ticket_en_atencion.numero_ticket }}</div>
 
-                    <form action="{{ url_for('finalizar_atencion') }}" method="POST" style="display: inline-block;">
+                        {% if ticket_en_atencion.es_preferencial %}
+                        <span class="vip-badge-inline staff-vip-tag" role="status">
+                            <i class="fa-solid fa-wheelchair" aria-hidden="true"></i>
+                            <span>Atención Preferencial</span>
+                        </span>
+                        {% endif %}
+
+                        <div class="ticket-rut">RUT: {{ ticket_en_atencion.rut_cliente }}</div>
+
+                        {% if ticket_en_atencion.registrador %}
+                        <p class="ticket-registrador">
+                            Ticket generado por: <strong>{{ ticket_en_atencion.registrador.nombre_funcionario }}</strong>
+                        </p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Botones de Acción Reales (POST + CSRF) -->
+                    <div class="staff-actions-group">
+                        <div class="staff-actions-row">
+                            <form action="{{ url_for('rellamar_ticket') }}" method="POST" class="staff-action-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
+                                <button type="submit" class="btn-action recall staff-btn-full">
+                                    <i class="fa-solid fa-bullhorn" aria-hidden="true"></i>
+                                    <span>Volver a Llamar</span>
+                                </button>
+                            </form>
+
+                            <form action="{{ url_for('marcar_ausente') }}" method="POST"
+                                  onsubmit="return confirm('¿Confirmas que el estudiante NO está presente?');"
+                                  class="staff-action-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
+                                <button type="submit" class="btn-action absent staff-btn-full">
+                                    <i class="fa-solid fa-user-slash" aria-hidden="true"></i>
+                                    <span>No Llegó</span>
+                                </button>
+                            </form>
+                        </div>
+
+                        <form action="{{ url_for('finalizar_atencion') }}" method="POST" class="staff-action-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
+                            <button type="submit" class="btn-action finish staff-btn-full staff-btn-finish">
+                                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                <span>Finalizar Atención</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+
+            {% else %}
+            <!-- Estado B: Sin Ticket Activo -->
+            <article class="staff-card">
+                <header class="staff-card-header-idle">
+                    <h2>Módulo Disponible</h2>
+                </header>
+
+                <div class="staff-card-body staff-idle-body">
+                    <div class="staff-idle-info">
+                        <span class="staff-idle-subtitle">Llamar al siguiente turno para:</span>
+                        <p class="staff-idle-module">{{ current_user.modulo_asignado }}</p>
+                    </div>
+
+                    <form id="form-llamar-siguiente" action="{{ url_for('llamar_siguiente') }}" method="post" class="staff-action-form">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <input type="hidden" name="ticket_id" value="{{ ticket_en_atencion.id }}">
-        
-                        <button type="submit" class="btn-action finish">
-                            <i class="fas fa-check-circle"></i> Finalizar Atención
+                        <button type="submit" id="btn-llamar-siguiente" class="btn-action primary staff-btn-full staff-btn-call-next">
+                            <i class="fa-solid fa-play" aria-hidden="true"></i>
+                            <span id="btn-llamar-text">Llamar Siguiente</span>
                         </button>
                     </form>
                 </div>
-
-            {% else %}
-                <h4>Llamar al siguiente turno para:</h4>
-                <h2>{{ current_user.modulo_asignado }}</h2>
-    
-                <form id="form-llamar-siguiente" action="{{ url_for('llamar_siguiente') }}" method="post">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" id="btn-llamar-siguiente" class="btn-action finish" style="width: 100%; padding: 1.5rem; font-size: 1.5rem;">
-                        Llamar Siguiente
-                    </button>
-                </form>
+            </article>
             {% endif %}
-        </div>
 
+        </section>
+
+        <!-- Columna Derecha: Personas en Espera (7 cols) -->
         {% set tickets_preferenciales = tickets_en_espera | selectattr('es_preferencial') | list %}
         {% set tickets_normales = tickets_en_espera | rejectattr('es_preferencial') | list %}
 
-        <div class="queue-section">
-            <h4>Personas en espera:</h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
-                
-                <div>
-                    <h5 style="margin-bottom: 10px;">
-                        Normales (<span id="count-normales">{{ tickets_normales | length }}</span>)
-                        {% if not current_user.atiende_preferencial %}
-                            <small style="opacity: 0.75;">· Tu prioridad</small>
-                        {% endif %}
-                    </h5>
-                    <ul class="waiting-list" id="lista-normales">
+        <section class="staff-queue-column" aria-label="Personas en espera">
+            <div class="section-heading-row">
+                <h2 class="section-heading">Personas en Espera</h2>
+                <span class="queue-realtime-tag">
+                    <span id="staff-socket-dot" class="status-dot is-online" aria-hidden="true"></span>
+                    Actualización en tiempo real
+                </span>
+            </div>
+
+            <div class="staff-queue-grid">
+
+                <!-- Lista de Turnos Normales -->
+                <div class="queue-card">
+                    <header class="queue-card-header">
+                        <div class="queue-header-left">
+                            <span class="service-dot-sm dot-primary" aria-hidden="true"></span>
+                            <h3>Normales</h3>
+                            {% if not current_user.atiende_preferencial %}
+                            <span class="priority-pill priority-pill-normal">Tu prioridad</span>
+                            {% endif %}
+                        </div>
+                        <span class="count-badge count-badge-normal">
+                            <span id="count-normales">{{ tickets_normales | length }}</span>
+                        </span>
+                    </header>
+
+                    <ul class="waiting-list staff-waiting-list" id="lista-normales">
                         {% for ticket in tickets_normales %}
                         <li data-ticket-id="{{ ticket.id }}">
                             <span class="ticket-name">{{ ticket.numero_ticket }}</span>
@@ -98,17 +171,28 @@
                     </ul>
                 </div>
 
-                <div>
-                    <h5 style="margin-bottom: 10px;">
-                        Preferenciales (<span id="count-preferenciales">{{ tickets_preferenciales | length }}</span>)
-                        {% if current_user.atiende_preferencial %}
-                            <small style="opacity: 0.75;">· Tu prioridad</small>
-                        {% endif %}
-                    </h5>
-                    <ul class="waiting-list" id="lista-preferenciales">
+                <!-- Lista de Turnos Preferenciales -->
+                <div class="queue-card">
+                    <header class="queue-card-header">
+                        <div class="queue-header-left">
+                            <span class="service-dot-sm dot-secondary" aria-hidden="true"></span>
+                            <h3>Preferenciales</h3>
+                            {% if current_user.atiende_preferencial %}
+                            <span class="priority-pill priority-pill-vip">Tu prioridad</span>
+                            {% endif %}
+                        </div>
+                        <span class="count-badge count-badge-vip">
+                            <span id="count-preferenciales">{{ tickets_preferenciales | length }}</span>
+                        </span>
+                    </header>
+
+                    <ul class="waiting-list staff-waiting-list" id="lista-preferenciales">
                         {% for ticket in tickets_preferenciales %}
                         <li data-ticket-id="{{ ticket.id }}">
-                            <span class="ticket-name">{{ ticket.numero_ticket }}</span>
+                            <span class="ticket-name ticket-name-vip">
+                                <i class="fa-solid fa-wheelchair" aria-hidden="true"></i>
+                                <span>{{ ticket.numero_ticket }}</span>
+                            </span>
                             <span class="ticket-time" data-isodate="{{ ticket.get_hora_chile(ticket.hora_registro).isoformat() }}"></span>
                         </li>
                         {% else %}
@@ -118,17 +202,20 @@
                 </div>
 
             </div>
-        </div>
+        </section>
+
     </div>
-</div>
+</main>
 {% endblock %}
+
 {% block scripts %}
 <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
 <script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
+        const socketDot = document.getElementById('staff-socket-dot');
+
         function formatTime(isoString) {
             if (!isoString) return '';
-            // Usamos el locale 'es-CL' para asegurar el formato de 24 horas si el navegador no lo tiene por defecto
             return new Date(isoString).toLocaleTimeString('es-CL', {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -138,40 +225,71 @@
             });
         }
 
-        // Formatear las horas de los tickets que ya están en la lista al cargar la página
+        // Formatear horas iniciales renderizadas por Jinja
         document.querySelectorAll('.ticket-time[data-isodate]').forEach(function(span) {
             span.textContent = formatTime(span.dataset.isodate);
         });
 
-        var moduloAsignado = "{{ current_user.modulo_asignado }}";
-        var socket = io();
+        const moduloAsignado = {{ current_user.modulo_asignado | tojson }};
+        const socket = io();
 
         socket.on('connect', function() {
-            socket.emit('join', {room: moduloAsignado});
+            socket.emit('join', { room: moduloAsignado });
+            if (socketDot) {
+                socketDot.classList.remove('is-offline');
+                socketDot.classList.add('is-online');
+            }
             console.log('Unido a la sala del módulo:', moduloAsignado);
+        });
+
+        socket.on('disconnect', function() {
+            if (socketDot) {
+                socketDot.classList.remove('is-online');
+                socketDot.classList.add('is-offline');
+            }
         });
 
         socket.on('nuevo_ticket_registrado', function(data) {
             console.log('Nuevo ticket recibido para este módulo:', data);
 
-            var esPreferencial = Boolean(data.es_preferencial);
-            var ulId = esPreferencial ? 'lista-preferenciales' : 'lista-normales';
-            var countId = esPreferencial ? 'count-preferenciales' : 'count-normales';
+            // Evita duplicar fila si llega un evento repetido
+            if (document.querySelector('li[data-ticket-id="' + data.ticket_id + '"]')) {
+                return;
+            }
 
-            var ul = document.getElementById(ulId);
-            var noTickets = ul.querySelector('.no-tickets');
+            const esPreferencial = Boolean(data.es_preferencial);
+            const ulId = esPreferencial ? 'lista-preferenciales' : 'lista-normales';
+            const countId = esPreferencial ? 'count-preferenciales' : 'count-normales';
+
+            const ul = document.getElementById(ulId);
+            if (!ul) return;
+
+            const noTickets = ul.querySelector('.no-tickets');
             if (noTickets) {
                 ul.removeChild(noTickets);
             }
 
-            var li = document.createElement('li');
+            const li = document.createElement('li');
             li.dataset.ticketId = data.ticket_id;
 
-            var spanName = document.createElement('span');
-            spanName.className = 'ticket-name';
-            spanName.textContent = data.numero_ticket;
+            const spanName = document.createElement('span');
+            spanName.className = esPreferencial ? 'ticket-name ticket-name-vip' : 'ticket-name';
 
-            var spanTime = document.createElement('span');
+            if (esPreferencial) {
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-wheelchair';
+                icon.setAttribute('aria-hidden', 'true');
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = data.numero_ticket;
+
+                spanName.appendChild(icon);
+                spanName.appendChild(textSpan);
+            } else {
+                spanName.textContent = data.numero_ticket;
+            }
+
+            const spanTime = document.createElement('span');
             spanTime.className = 'ticket-time';
             spanTime.textContent = formatTime(data.hora_registro);
 
@@ -179,46 +297,48 @@
             li.appendChild(spanTime);
             ul.appendChild(li);
 
-            var countSpan = document.getElementById(countId);
+            const countSpan = document.getElementById(countId);
             if (countSpan) {
                 countSpan.textContent = parseInt(countSpan.textContent, 10) + 1;
             }
         });
 
         socket.on('ticket_removido', function(data) {
-            var li = document.querySelector('li[data-ticket-id="' + data.ticket_id + '"]');
+            const li = document.querySelector('li[data-ticket-id="' + data.ticket_id + '"]');
             if (!li) return;
 
-            var ul = li.parentElement;
+            const ul = li.parentElement;
             ul.removeChild(li);
 
-            var restantes = ul.querySelectorAll('li:not(.no-tickets)').length;
-            var esPreferencial = (ul.id === 'lista-preferenciales');
-            var countId = esPreferencial ? 'count-preferenciales' : 'count-normales';
-            var countSpan = document.getElementById(countId);
+            const restantes = ul.querySelectorAll('li:not(.no-tickets)').length;
+            const esPreferencial = (ul.id === 'lista-preferenciales');
+            const countId = esPreferencial ? 'count-preferenciales' : 'count-normales';
+            const countSpan = document.getElementById(countId);
             if (countSpan) {
                 countSpan.textContent = restantes;
             }
 
             if (restantes === 0) {
-                var emptyLi = document.createElement('li');
+                const emptyLi = document.createElement('li');
                 emptyLi.className = 'no-tickets';
                 emptyLi.textContent = esPreferencial ? 'Sin tickets preferenciales.' : 'Sin tickets normales.';
                 ul.appendChild(emptyLi);
             }
         });
 
-        var formLlamar = document.getElementById('form-llamar-siguiente');
+        // Protección contra doble clic en "Llamar Siguiente"
+        const formLlamar = document.getElementById('form-llamar-siguiente');
         if (formLlamar) {
             formLlamar.addEventListener('submit', function(e) {
-                var btn = document.getElementById('btn-llamar-siguiente');
+                const btn = document.getElementById('btn-llamar-siguiente');
+                const btnText = document.getElementById('btn-llamar-text');
                 if (btn.disabled) {
                     e.preventDefault();
                     return;
                 }
                 btn.disabled = true;
-                btn.textContent = 'Llamando...';
-                btn.style.opacity = '0.7';
+                if (btnText) btnText.textContent = 'Llamando...';
+                btn.style.opacity = '0.75';
                 btn.style.cursor = 'not-allowed';
             });
         }

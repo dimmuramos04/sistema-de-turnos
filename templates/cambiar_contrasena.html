@@ -1,44 +1,112 @@
 {% extends 'base.html' %}
-{% block title %}Cambiar Contraseña{% endblock %}
-{% block body_class %}form-body{% endblock %}
-{% block content %}
-<div class="form-container">
-    <header class="main-header-form">
-        <img src="{{ url_for('static', filename='images/logo_uls_blanco.png') }}" alt="Logo ULS" class="logo">
-    </header>
-    <h2>Cambiar mi Contraseña</h2>
-    
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash-message {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
 
-    <form method="post" novalidate>
-        {{ form.hidden_tag() }}
-        <div class="form-group">
-            {{ form.old_password.label }}
-            {{ form.old_password(class='form-control') }}
-        </div>
-        <div class="form-group">
-            {{ form.new_password.label }}
-            {{ form.new_password(class='form-control') }}
-        </div>
-        <div class="form-group">
-            {{ form.confirm_password.label }}
-            {{ form.confirm_password(class='form-control') }}
-        </div>
-        {{ form.submit(class='btn-submit') }}
-    </form>
-    
-    {% if current_user.rol == 'staff' %}
-        <a href="{{ url_for('panel') }}" class="link-volver">Volver al Panel</a>
-    {% elif current_user.rol == 'registrador' %}
-        <a href="{{ url_for('registro') }}" class="link-volver">Volver al Registro</a>
-    {% elif current_user.rol == 'admin' %}
-         <a href="{{ url_for('admin_dashboard') }}" class="link-volver">Volver al Dashboard</a>
-    {% endif %}
-</div>
+{% block title %}Cambiar Contraseña — Universidad de La Serena{% endblock %}
+
+{% block body_class %}form-body{% endblock %}
+
+{% block content %}
+<main class="login-main">
+    <div class="login-wrapper">
+
+        <!-- Tarjeta de Seguridad de Cuenta -->
+        <article class="login-card">
+            <!-- Encabezado con Logotipo Horizontal ULS -->
+            <header class="login-card-header">
+                <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+                <p class="login-system-tag">Seguridad de Cuenta · Sistema de Turnos</p>
+            </header>
+
+            <!-- Cuerpo del Formulario -->
+            <div class="login-card-body">
+                <div class="login-intro">
+                    <h1>Cambiar mi Contraseña</h1>
+                    <p>Ingrese su clave actual y defina una nueva contraseña institucional.</p>
+                </div>
+
+                <form id="change-password-form" method="post" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <!-- Contraseña Actual -->
+                    <div class="form-group">
+                        {{ form.old_password.label }}
+                        {{ form.old_password(class='form-control', placeholder='••••••••', autocomplete='current-password', autofocus=True) }}
+                        {% for error in form.old_password.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Nueva Contraseña -->
+                    <div class="form-group">
+                        {{ form.new_password.label }}
+                        {{ form.new_password(class='form-control', placeholder='••••••••', autocomplete='new-password') }}
+                        {% for error in form.new_password.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Confirmar Nueva Contraseña -->
+                    <div class="form-group">
+                        {{ form.confirm_password.label }}
+                        {{ form.confirm_password(class='form-control', placeholder='••••••••', autocomplete='new-password') }}
+                        {% for error in form.confirm_password.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Mensajes Flash -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            <div class="login-flashes" role="alert">
+                                {% for category, message in messages %}
+                                    <div class="flash-message flash-with-icon {{ category }}">
+                                        {% if category == 'error' or category == 'danger' %}
+                                            <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                        {% elif category == 'success' %}
+                                            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                        {% else %}
+                                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                        {% endif %}
+                                        <span>{{ message }}</span>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- Botón Actualizar -->
+                    <button type="submit" class="btn-action primary btn-login-submit">
+                        <i class="fa-solid fa-key" aria-hidden="true"></i>
+                        <span>{{ form.submit.label.text }}</span>
+                    </button>
+                </form>
+
+                <!-- Enlace de Retorno según Rol -->
+                <div class="card-back-footer">
+                    {% if current_user.rol == 'staff' %}
+                        <a href="{{ url_for('panel') }}" class="btn-link-back">
+                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                            <span>Volver al Panel</span>
+                        </a>
+                    {% elif current_user.rol == 'registrador' %}
+                        <a href="{{ url_for('registro') }}" class="btn-link-back">
+                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                            <span>Volver al Registro</span>
+                        </a>
+                    {% elif current_user.rol == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="btn-link-back">
+                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                            <span>Volver al Dashboard</span>
+                        </a>
+                    {% elif current_user.rol in ('coordinador', 'coordinador_registro') %}
+                        <a href="{{ url_for('gestionar_usuarios') }}" class="btn-link-back">
+                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                            <span>Volver a Gestión de Unidad</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </article>
+
+    </div>
+</main>
 {% endblock %}

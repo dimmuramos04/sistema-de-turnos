@@ -1,1126 +1,3642 @@
 /* ==========================================================================
-   1. GLOBALES Y VARIABLES
+   1. VARIABLES Y TOKENS INSTITUCIONALES ULS
    ========================================================================== */
 :root {
-    --azul-uls: #003082; --rojo-uls: #CF142B; --blanco-uls: #FFFFFF;
-    --negro-texto: #333333; --gris-claro: #f0f2f5;
+    /* Paleta Principal */
+    --uls-primary: #002B7A;
+    --uls-primary-soft: #DBE1FF;
+    --uls-primary-dark: #00174B;
+    --uls-secondary: #BB0027;
+    --uls-secondary-soft: #FFDAD8;
+    --uls-secondary-dark: #680011;
+    --uls-tertiary: #1D502E;
+    --uls-tertiary-soft: #B8F0C1;
+
+    /* Superficies y Texto */
+    --uls-surface: #F7F9FB;
+    --uls-surface-low: #F2F4F6;
+    --uls-surface-card: #FFFFFF;
+    --uls-on-surface: #191C1E;
+    --uls-on-surface-variant: #444651;
+    --uls-border: #C4C6D3;
+    --uls-border-strong: #747682;
+
+    /* Aliases de Retro-compatibilidad */
+    --azul-uls: var(--uls-primary);
+    --rojo-uls: var(--uls-secondary);
+    --rojo-alerta: var(--uls-secondary);
+    --blanco-uls: var(--uls-surface-card);
+    --negro-texto: var(--uls-on-surface);
+    --gris-claro: var(--uls-surface-low);
+
+    /* Tipografías */
+    --font-headline: 'Libre Baskerville', Georgia, serif;
+    --font-body: 'Lato', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'Red Hat Mono', monospace;
+
+    /* Radios y Sombras */
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: 0 1px 3px rgba(0, 23, 75, 0.06), 0 1px 2px rgba(0, 23, 75, 0.04);
 }
+
 body {
-    font-family: 'Museo Sans', sans-serif;
+    font-family: var(--font-body);
     margin: 0;
-    color: var(--negro-texto);
-    /* FUERZA LA PANTALLA COMPLETA EXACTA */
-    height: 100vh; 
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: var(--uls-on-surface);
+    background-color: var(--uls-surface);
+    -webkit-font-smoothing: antialiased;
+}
+
+.uls-footer {
+    margin-top: auto;
+    padding: 0.9rem 1.5rem;
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--uls-on-surface-variant);
+    background-color: var(--uls-surface-card);
+    border-top: 1px solid var(--uls-border);
+}
+
+h1, h2, .headline-uls {
+    font-family: var(--font-headline);
+}
+
+.tabular-nums,
+.ticket-number,
+.module-number,
+.summary-number,
+.history-ticket,
+.ticket-display-large,
+.ticket-atendido,
+.espera-count,
+.clock {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   2. PANTALLA PÚBLICA DE TURNOS (/)
+   ========================================================================== */
+.public-display-body {
+    background-color: var(--uls-surface);
+    height: 100vh;
     width: 100vw;
-    overflow: hidden; /* Adiós a las barras de desplazamiento */
+    overflow: hidden;
     display: flex;
     flex-direction: column;
 }
-/* ==========================================================================
-   2. ESTILOS POR PÁGINA
-   ========================================================================== */
-/* -------------------- A. Pantalla Pública (/) -------------------- */
-.public-display-body { background-color: var(--azul-uls); }
+
 .main-header {
-    background-color: var(--azul-uls); padding: 0.5rem 2rem; display: flex;
-    justify-content: space-between; align-items: center;
-    border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+    background-color: var(--uls-surface-card);
+    padding: 0.85rem 2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--uls-primary);
     flex-shrink: 0;
 }
-.logo { height: 50px; }
-.kiosk-container {
-    display: grid;
-    grid-template-columns: 2.5fr 1fr; 
-    gap: 1.5vh;       /* Usamos vh para espaciado relativo a la TV */
-    padding: 1.5vh;   /* Usamos vh para espaciado relativo a la TV */
-    flex-grow: 1;     /* <--- CLAVE: Ocupa todo el espacio restante automáticamente */
-    min-height: 0;    /* CLAVE: Evita desbordes extraños en Grid */
-    box-sizing: border-box;
-}
-.call-panel, .history {
-    background-color: var(--blanco-uls); border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); display: flex; flex-direction: column;
-}
-.call-panel { flex-grow: 1; }
-.call-header {
-    font-size: 2.5rem; font-weight: 700; padding: 0.75rem; text-align: center;
-    background-color: var(--gris-claro); border-bottom: 1px solid #ddd;
-    border-radius: 8px 8px 0 0; color: var(--azul-uls);
-}
-.call-body {
-    flex-grow: 1; display: flex; flex-direction: column;
-    justify-content: center; align-items: center;
-}
-.ticket-number { font-size: 10rem; font-weight: 900; line-height: 1; color: var(--ticket-color); }
-.module-number { font-size: 6rem; font-weight: 700; text-align: center; color: var(--ticket-color); }
-.module-number::before {
-    content: "Módulo"; display: block; font-size: 2rem;
-    font-weight: 500; color: var(--negro-texto);
+
+.logo {
+    height: 54px;
+    width: auto;
+    object-fit: contain;
 }
 
-/* --- NUEVA ESTRUCTURA DEL MAIN --- */
-/* Sidebar Derecho (Contenedor general) */
+/* Barra Informativa */
+.info-bar {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface);
+    border-bottom: 1px solid var(--uls-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 2rem;
+    font-size: 0.95rem;
+    flex-shrink: 0;
+    gap: 1.5rem;
+}
+
+.clock {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    padding: 0.45rem 1rem;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+}
+
+.marquee {
+    flex-grow: 1;
+    overflow: hidden;
+    color: var(--uls-on-surface-variant);
+}
+
+.marquee span {
+    display: inline-block;
+    padding-left: 0;
+    animation: none; /* Aviso estático formal para mayor legibilidad */
+}
+
+/* Contenedor Kiosco (65% / 35%) */
+.kiosk-container {
+    display: grid;
+    grid-template-columns: 1.85fr 1fr;
+    gap: 1.5rem;
+    padding: 1.5rem 2rem;
+    flex-grow: 1;
+    min-height: 0;
+    box-sizing: border-box;
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.call-panel-container {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    height: 100%;
+    min-height: 0;
+}
+
+.call-panel {
+    flex: 1;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.call-header {
+    font-family: var(--font-body);
+    font-size: 1.35rem;
+    font-weight: 700;
+    padding: 0.85rem 1.5rem;
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+    color: var(--uls-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.call-body {
+    flex-grow: 1;
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    align-items: center;
+    padding: 1.5rem 2rem;
+    gap: 1.5rem;
+}
+
+.ticket-number {
+    font-size: clamp(4.5rem, 11vh, 7.5rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -2px;
+    color: var(--ticket-color, var(--uls-primary));
+}
+
+.module-number {
+    font-size: clamp(4rem, 9.5vh, 6.5rem);
+    font-weight: 900;
+    line-height: 1;
+    text-align: right;
+    color: var(--ticket-color, var(--uls-secondary));
+    border-left: 1px solid var(--uls-border);
+    padding-left: 2rem;
+}
+
+.module-number::before {
+    content: "MÓDULO";
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.75px;
+    color: var(--uls-on-surface-variant);
+    margin-bottom: 0.35rem;
+}
+
+/* Badge Atención Preferencial */
+.vip-badge {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border: 1px solid rgba(187, 0, 39, 0.25);
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.35rem 0.9rem;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: none;
+}
+
+@keyframes call-highlight {
+    0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 43, 122, 0.35); }
+    60% { transform: scale(1.01); box-shadow: 0 0 0 12px rgba(0, 43, 122, 0); }
+    100% { transform: scale(1); box-shadow: var(--shadow-card); }
+}
+
+.call-panel.is-calling {
+    animation: call-highlight 0.9s cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Barra Lateral Derecha */
 .sidebar-right {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
     height: 100%;
-    overflow: hidden;
+    min-height: 0;
 }
 
-/* Headers comunes de la barra lateral */
 .sidebar-header {
-    background-color: #333;
-    color: white;
-    padding: 0.75rem;
-    text-align: center;
+    font-family: var(--font-headline);
+    font-size: 1.15rem;
     font-weight: 700;
-    border-radius: 8px 8px 0 0;
-    font-size: 1.1rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    color: var(--uls-on-surface);
+    padding: 0 0 0.65rem 0;
+    text-align: left;
+    background: transparent;
 }
 
-/* --- SECCIÓN 1: RESUMEN DE SERVICIOS (Dynamic Grid) --- */
 .service-summary {
-    background-color: white;
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.1);
     display: flex;
     flex-direction: column;
-    flex-grow: 1; /* Ocupa el espacio disponible si el historial es pequeño */
-    max-height: 50%; /* No dejar que ocupe más de la mitad */
 }
 
 .summary-grid {
-    padding: 1rem;
     display: grid;
-    grid-template-columns: 1fr; /* Una columna de tarjetas */
-    gap: 0.8rem;
-    overflow-y: auto;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
 }
 
-/* Tarjeta individual de servicio */
 .summary-card {
-    background-color: #f8f9fa;
-    border-radius: 6px;
-    padding: 1rem;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
+    padding: 0.85rem 1rem;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    transition: transform 0.2s, background-color 0.3s;
+    flex-direction: column;
+    gap: 0.25rem;
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.25s ease;
 }
 
 .summary-card.updated-flash {
-    background-color: #e8f0fe; /* Flash azul suave al actualizar */
-    transform: scale(1.02);
+    background-color: var(--uls-primary-soft);
 }
 
 .summary-name {
-    font-weight: 600;
-    color: #555;
-    font-size: 1rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--uls-on-surface-variant);
 }
 
 .summary-number {
-    font-weight: 800;
-    font-size: 1.8rem;
+    font-size: 1.45rem;
+    font-weight: 700;
 }
 
-/* --- SECCIÓN 2: HISTORIAL (Ajustes) --- */
 .history {
-    /* Quitamos alturas fijas antiguas */
-    min-height: 0; 
-    flex-grow: 1; /* Que ocupe el resto del espacio abajo */
-    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.history-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    overflow-y: auto;
 }
 
 .history-list li {
-    /* Ajuste para que se vea bien en columna angosta */
-    grid-template-columns: auto 1fr;
-    gap: 1rem;
-    padding: 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--uls-border);
+}
+
+.history-list li:last-child {
+    border-bottom: none;
 }
 
 .history-details {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: flex-start;
 }
 
 .history-ticket {
-    font-size: 2rem; /* Un poco más chico que antes para que quepa */
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--ticket-color, var(--uls-primary));
 }
+
 .history-service {
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
 }
+
 .history-module {
-    font-size: 0.8rem;
-    color: #777;
+    font-size: 0.85rem;
+    color: var(--uls-on-surface-variant);
 }
 
-/* RESPONSIVE: En pantallas verticales o tablets, volver a columna única */
-@media (max-width: 1024px) {
-    .kiosk-container {
-        grid-template-columns: 1fr;
-        height: auto;
-    }
-    .sidebar-right {
-        flex-direction: row; /* Poner resumen e historial lado a lado abajo */
-        height: 300px;
-    }
-}
-
-/* =========================================================
-   NUEVO: ESTILOS PARA ATENCIÓN PREFERENCIAL (VIP)
-   ========================================================= */
-
-/* 1. Cartel VIP */
-.vip-badge {
-    background-color: var(--rojo-uls);
-    color: var(--blanco-uls);
-    font-size: 3.5vh;      /* Compacto */
-    font-weight: 800;
-    padding: 0.5vh 1.5vh;
-    border-radius: 50px;
-    margin: 0 0 1vh 0;     /* Solo margen abajo */
-    text-transform: uppercase;
-    box-shadow: 0 0.5vh 1vh rgba(207, 20, 43, 0.4);
-    animation: pulse-vip 1.5s infinite ease-in-out;
-    border: 2px solid white;
-    display: none;         /* JS lo activa */
-    flex-shrink: 0;        /* No dejar que lo aplasten */
-}
-
-/* 2. Reducción automática de TODO el contenido cuando es VIP */
-.call-panel.is-vip .ticket-number {
-    font-size: 10vh !important;
-    line-height: 0.9;
-}
-
-.call-panel.is-vip .module-number {
-    font-size: 5vh !important;
-    margin-top: 0;
-}
-
-/* Achicar también la palabra "Módulo" */
-.call-panel.is-vip .module-number::before {
-    font-size: 2vh !important; /* Se achica para acompañar al número */
-    content: "Módulo";
-}
-
-.call-panel.is-vip .call-body {
-    justify-content: center;
-    gap: 0; /* Menos espacio entre elementos en modo VIP */
-}
-
-@keyframes pulse-vip {
-    0% { transform: scale(1); }
-    50% { transform: scale(1.05); } /* Latido más suave para no cortar bordes */
-    100% { transform: scale(1); }
-}
-/* ========================================================= */
-/* ESTILOS PARA EL HISTORIAL DE LLAMADOS */
-.history-list { list-style-type: none; padding: 0; margin: 0; overflow-y: auto; }
-.history-list li {
-    display: grid; grid-template-columns: 1fr 2fr 1fr; align-items: center;
-    padding: 0.75rem 1.5rem; font-size: 1.5rem; border-bottom: 1px solid #eee;
-}
-.history-list li:last-child { border-bottom: none; }
-.history-ticket { font-weight: 700; color: var(--ticket-color); }
-.history-service { text-align: center; }
-.history-module { text-align: right; }
-.no-history span { grid-column: 1 / -1; text-align: center; color: #888; }
 #start-overlay {
-    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background-color: var(--azul-uls); color: var(--blanco-uls);
-    display: flex; justify-content: center; align-items: center;
-    z-index: 2000; cursor: pointer;
+    position: fixed;
+    inset: 0;
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    cursor: pointer;
 }
+
 .start-box {
-    text-align: center; border: 3px solid var(--blanco-uls);
-    padding: 2rem 4rem; border-radius: 10px;
-}
-.start-box h1 { font-size: 3rem; margin-top: 0; }
-.start-box p { font-size: 1.5rem; margin-bottom: 0; }
-
-/*Definimos los pasos de la animación "pulse" */
-@keyframes pulse {
-  0% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(0, 48, 130, 0.7);
-  }
-  70% {
-    transform: scale(1.02); /* Se agranda un 3% */
-    box-shadow: 0 0 10px 30px rgba(0, 48, 130, 0); /* El resplandor se expande y desaparece */
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(0, 48, 130, 0);
-  }
+    text-align: center;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    padding: 2.5rem 4rem;
+    border-radius: var(--radius-lg);
 }
 
-/* 2. Creamos la clase que activará la animación */
-.call-panel.is-calling {
-  /* Le decimos que use la animación 'pulse' durante 1.2 segundos */
-    animation: pulse 1.2s ease-out;
+/* --- Complementos Pantalla Pública (Alineados a Maqueta Institucional) --- */
+.header-brand {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
 }
 
-/* -------------------- B. Formularios -------------------- */
+.header-title-group {
+    border-left: 1px solid var(--uls-border);
+    padding-left: 1.25rem;
+}
+
+.header-title-group h1 {
+    font-family: var(--font-headline);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--uls-primary);
+    margin: 0;
+    line-height: 1.2;
+}
+
+.header-title-group p {
+    font-size: 0.875rem;
+    color: var(--uls-on-surface-variant);
+    margin: 0.15rem 0 0 0;
+}
+
+.clock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+}
+
+.clock-text {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+    transition: background-color 0.25s ease;
+}
+
+.status-dot.is-online {
+    background-color: var(--uls-tertiary-soft);
+}
+
+.status-dot.is-offline {
+    background-color: var(--uls-secondary);
+    box-shadow: 0 0 0 3px rgba(255, 218, 216, 0.5);
+}
+
+.info-bar-inner {
+    max-width: 1440px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.info-bar-icon {
+    color: var(--uls-primary);
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.info-bar-text {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--uls-on-surface);
+}
+
+.call-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    height: 100%;
+    min-height: 0;
+}
+
+.section-heading-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.section-heading {
+    font-family: var(--font-headline);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+    margin: 0;
+}
+
+.section-tag {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    color: var(--uls-on-surface-variant);
+}
+
+.call-header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.call-service-name {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1.3rem;
+    font-weight: 700;
+}
+
+.service-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.service-dot-sm {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.vip-badge {
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.regular-badge {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    color: var(--uls-on-surface-variant);
+    align-items: center;
+}
+
+.call-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.call-col-ticket {
+    align-items: flex-start;
+}
+
+.call-col-module {
+    align-items: flex-end;
+    border-left: 1px solid var(--uls-border);
+    padding-left: 2rem;
+}
+
+.call-col-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    color: var(--uls-on-surface-variant);
+}
+
+/* Evita duplicar la palabra "MÓDULO" y la línea divisoria heredadas */
+.module-number {
+    border-left: none;
+    padding-left: 0;
+}
+
+.module-number::before {
+    content: none;
+}
+
+.summary-card-top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+@media (max-width: 768px) {
+    .header-title-group {
+        display: none;
+    }
+    .call-col-ticket,
+    .call-col-module {
+        align-items: center;
+    }
+    .call-col-module {
+        border-left: none;
+        border-top: 1px solid var(--uls-border);
+        padding-left: 0;
+        padding-top: 1rem;
+    }
+}
+
+/* ==========================================================================
+   3. FORMULARIOS: LOGIN Y REGISTRO DE TICKET
+   ========================================================================== */
 .form-body {
-    background-color: var(--gris-claro);
-    height: auto;
+    background-color: var(--uls-surface);
     min-height: 100vh;
     width: 100%;
     overflow-y: auto;
     overflow-x: hidden;
 }
+
 .form-container {
-    max-width: 600px; margin: 2rem auto; padding: 2rem;
-    background: var(--blanco-uls); border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    max-width: 520px;
+    margin: 3rem auto;
+    padding: 2rem;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
 }
-.form-container h2 { text-align: center; color: var(--azul-uls); margin-top: 0; }
+
 .main-header-form {
-    background-color: var(--azul-uls); padding: 1rem; text-align: center;
-    border-radius: 8px 8px 0 0; margin: -2rem -2rem 1.5rem -2rem;
+    background-color: var(--uls-surface-card);
+    padding: 1.25rem 2rem;
+    text-align: center;
+    border-bottom: 2px solid var(--uls-primary);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    margin: -2rem -2rem 1.75rem -2rem;
 }
-.header-content { display: flex; justify-content: space-between; align-items: center; }
-.header-spacer { width: 110px; }
-.form-group { margin-bottom: 1.5rem; }
+
+.form-container h2 {
+    font-family: var(--font-headline);
+    font-size: 1.35rem;
+    color: var(--uls-primary);
+    margin: 0 0 1.25rem 0;
+    text-align: left;
+}
+
+.form-group {
+    margin-bottom: 1.25rem;
+}
+
 .form-group label {
-    display: block; margin-bottom: 0.5rem; font-weight: 500; color: #555;
+    display: block;
+    margin-bottom: 0.4rem;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--uls-on-surface);
 }
-.form-group input, .form-group select {
-    width: 100%; padding: 0.75rem; border: 1px solid #ccc;
-    border-radius: 4px; font-size: 1rem; box-sizing: border-box;
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--uls-border-strong);
+    border-radius: var(--radius-md);
+    font-size: 1rem;
+    font-family: var(--font-body);
+    color: var(--uls-on-surface);
+    background-color: var(--uls-surface-card);
 }
-.link-volver {
-    display: block; text-align: center; margin-top: 1.5rem;
-    color: var(--azul-uls); text-decoration: none; font-weight: 500;
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: none;
+    border-color: var(--uls-primary);
+    box-shadow: 0 0 0 2px rgba(0, 43, 122, 0.15);
 }
-/* Estilos para Checkboxes en formularios */
+
 .form-check-inline {
     display: flex;
     align-items: center;
-    gap: 12px; /* Espacio entre la cajita y el texto */
-    margin-bottom: 1.5rem;
-    padding: 0.5rem 0;
+    gap: 0.85rem;
+    margin: 1.25rem 0;
+    padding: 0.9rem 1rem;
+    background-color: var(--uls-surface-low);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
 }
 
 .form-check-inline input[type="checkbox"] {
-    width: 20px;  /* Tamaño fijo para el checkbox */
+    width: 20px;
     height: 20px;
-    margin: 0;
+    accent-color: var(--uls-secondary);
     cursor: pointer;
-    accent-color: var(--azul-uls); /* Usa el color de tu marca para el check */
 }
 
-.form-check-inline label {
+.label-preferencial {
     margin: 0;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+    font-size: 0.95rem;
     cursor: pointer;
-    font-weight: 600; /* Un poco más negrita para resaltar */
-    color: var(--negro-texto);
 }
 
-/* --- ESTILOS PARA VISTA DE ÉXITO (QR) --- */
-
+/* Vista de Éxito / QR */
 .success-view {
     text-align: center;
-    animation: fadeIn 0.5s ease-in;
 }
 
 .success-title {
-    color: #28a745; /* Verde éxito estándar */
-    margin-bottom: 1rem;
-    font-size: 1.8rem;
+    font-family: var(--font-headline);
+    color: var(--uls-primary);
+    margin-bottom: 0.75rem;
+    font-size: 1.5rem;
 }
 
 .ticket-display-large {
-    font-size: 5rem;
-    font-weight: 800;
-    color: #333;
-    line-height: 1;
-    margin: 10px 0;
+    font-size: 4rem;
+    font-weight: 900;
+    color: var(--uls-primary);
+    line-height: 1.05;
+    margin: 0.5rem 0;
 }
 
 .ticket-module-name {
-    font-size: 1.2rem;
-    color: #666;
-    margin-bottom: 2rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+    margin-bottom: 1.5rem;
 }
 
 .qr-wrapper {
-    background-color: #f8f9fa;
-    padding: 15px;
-    border-radius: 10px;
-    display: block;
-    margin: 0 auto 2rem auto;
-    width: fit-content;
-    border: 1px solid #ddd;
+    background-color: var(--uls-surface-low);
+    padding: 1rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--uls-border);
+    display: inline-block;
+    margin-bottom: 1.5rem;
 }
 
 .qr-image {
-    width: 200px;
-    height: 200px;
+    width: 160px;
+    height: 160px;
     display: block;
     margin: 0 auto;
 }
 
 .qr-instructions {
-    margin-top: 10px;
-    font-size: 0.9rem;
-    color: #888;
-    margin-bottom: 0;
+    margin-top: 0.6rem;
+    font-size: 0.875rem;
+    color: var(--uls-on-surface-variant);
 }
 
-/* Botón de Nuevo Registro (Pantalla de Éxito) */
-.btn-new-record {
-    /* 1. Heredamos la estética del nuevo sistema */
-    display: inline-flex;       /* Lo hace comportarse como botón moderno */
-    align-items: center;
-    justify-content: center;
-    padding: 12px 24px;
-    font-size: 1.2rem;          /* Un poco más grande para que destaque */
-    font-weight: 700;
-    border-radius: 6px;
-    border: none;
-    text-decoration: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    
-    /* 2. Color (Azul ULS) */
-    background-color: var(--azul-uls);
-    color: var(--blanco-uls);
-
-    /* 3. ALINEACIÓN */
-    width: auto;
-    min-width: 200px;
-    margin: 2rem auto;
-    display: flex;
-}
-
-.btn-new-record:hover {
-    background-color: #001f54;
-    transform: translateY(-3px);
-    box-shadow: 0 6px 12px rgba(0,0,0,0.2);
-}
-
-/* --- ESTILOS LIMPIOS PARA EL CHECKBOX (Reemplaza el estilo inline) --- */
-
-.form-check-inline {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin: 20px 0;
-    padding: 10px;
-    background-color: rgba(207, 20, 43, 0.05); /* Fondo rojo muy suave */
-    border-radius: 5px;
-    border-left: 4px solid var(--rojo-alerta);
-}
-
-.form-check-inline input[type="checkbox"] {
-    width: 24px;
-    height: 24px;
-    cursor: pointer;
-    accent-color: var(--rojo-alerta);
-}
-
-.label-preferencial {
-    margin: 0;
-    font-weight: bold;
-    color: var(--rojo-alerta); /* #CF142B */
-    font-size: 0.95rem;
-    cursor: pointer;
-}
-
-/* Animación suave de entrada */
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* -------------------- C. Panel del Staff (/panel) -------------------- */
+/* ==========================================================================
+   4. PANEL DE ATENCIÓN (/panel)
+   ========================================================================== */
 .panel-container {
-    max-width: 1200px; margin: 2rem auto; background: var(--blanco-uls);
-    border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); overflow: hidden;
-    display: flex; flex-direction: column;
+    max-width: 1280px;
+    margin: 1.5rem auto;
+    background-color: transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding: 0 1.5rem;
 }
 
 .panel-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 2rem 1.5rem;
-    background-color: #444;
-    color: var(--blanco-uls);
-    border-radius: 8px 8px 0 0; /* Añadimos bordes redondeados arriba */
+    padding: 1rem 1.75rem;
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface);
+    border-bottom: 2px solid var(--uls-primary);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
 }
 
-.header-welcome h3 {
-    margin: 0 1rem 0.25rem 0; /* Ajustamos márgenes */
+.panel-main {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 1.5rem;
+    align-items: start;
 }
+
+.call-section {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 2rem;
+    text-align: center;
+}
+
+.ticket-atendido {
+    font-size: 4rem;
+    font-weight: 900;
+    color: var(--uls-primary);
+    margin: 0.5rem 0;
+}
+
+.ticket-rut {
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--uls-on-surface);
+    background-color: var(--uls-surface-low);
+    border: 1px solid var(--uls-border);
+    display: inline-block;
+    padding: 0.35rem 0.9rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 0.75rem;
+}
+
+.ticket-registrador {
+    color: var(--uls-on-surface-variant);
+    font-size: 0.9rem;
+    margin-bottom: 1.25rem;
+}
+
+.queue-section {
+    background: transparent;
+    padding: 0;
+}
+
+.waiting-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.waiting-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--uls-border);
+}
+
+.waiting-list li:last-child {
+    border-bottom: none;
+}
+
+.ticket-name {
+    font-weight: 700;
+    color: var(--uls-primary);
+}
+
+.ticket-time {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--uls-on-surface-variant);
+}
+
+/* ==========================================================================
+   5. BOTONES Y MENSAJES FLASH
+   ========================================================================== */
+.btn-action,
+.btn-submit,
+.btn-new-record,
+.btn-add,
+.btn-secondary,
+.btn-success,
+.btn-danger,
+.btn-logout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-action.primary,
+.btn-submit,
+.btn-new-record,
+.btn-add {
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+}
+
+.btn-action.primary:hover,
+.btn-submit:hover,
+.btn-new-record:hover {
+    background-color: var(--uls-primary-dark);
+}
+
+.btn-action.finish,
+.btn-success {
+    background-color: var(--uls-tertiary);
+    color: #FFFFFF;
+}
+
+.btn-action.finish:hover {
+    background-color: #00210C;
+}
+
+.btn-action.recall {
+    background-color: var(--uls-surface-card);
+    color: var(--uls-primary);
+    border-color: var(--uls-primary);
+}
+
+.btn-action.recall:hover {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+}
+
+.btn-action.absent {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border-color: rgba(187, 0, 39, 0.3);
+}
+
+.btn-action.absent:hover {
+    background-color: var(--uls-secondary);
+    color: #FFFFFF;
+}
+
+.btn-action.delete,
+.btn-danger,
+.btn-logout {
+    background-color: var(--uls-secondary);
+    color: #FFFFFF;
+}
+
+.btn-registro-submit {
+    width: 100%;
+    padding: 0.9rem 1.25rem;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.action-buttons-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+}
+
+.flash-message,
+.flash-message-panel {
+    padding: 0.85rem 1rem;
+    margin-top: 1rem;
+    border-radius: var(--radius-md);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+.flash-message.error {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border: 1px solid rgba(187, 0, 39, 0.25);
+}
+
+.flash-message.success {
+    background-color: var(--uls-tertiary-soft);
+    color: #00210C;
+    border: 1px solid rgba(29, 80, 46, 0.25);
+}
+
+/* ==========================================================================
+   6. VISTA MÓVIL (/mobile_view)
+   ========================================================================== */
+.mobile-container {
+    padding: 1.25rem 1rem;
+    text-align: center;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    max-width: 448px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.mobile-container .card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+}
+
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.75rem;
+}
+
+.status-espera {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+}
+
+.status-atencion {
+    background-color: var(--uls-tertiary-soft);
+    color: #00210C;
+}
+
+.status-finalizado {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface-variant);
+}
+
+.espera-count {
+    font-weight: 900;
+    color: var(--uls-primary);
+    font-size: 2rem;
+}
+
+/* ==========================================================================
+   7. PANEL DE ADMINISTRACIÓN, TABLAS Y FORMULARIOS NUEVOS
+   ========================================================================== */
+.admin-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.admin-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
+    padding: 0 1.5rem;
+    overflow-x: auto;
+}
+
+.admin-nav .nav-item {
+    padding: 0.9rem 0.25rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--uls-on-surface-variant);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-nav .nav-item:hover {
+    color: var(--uls-primary);
+}
+
+.admin-nav .nav-item.active {
+    color: var(--uls-primary);
+    border-bottom-color: var(--uls-primary);
+}
+
+.admin-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+/* Tablas Administrativas (Usuarios, Servicios, Atenciones, Tickets) */
+.user-table,
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+}
+
+.user-table thead tr,
+.admin-table thead tr {
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+}
+
+.user-table th,
+.admin-table th {
+    padding: 0.9rem 1.25rem;
+    text-align: left;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--uls-on-surface-variant);
+}
+
+.user-table td,
+.admin-table td {
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--uls-border);
+    font-size: 0.95rem;
+    color: var(--uls-on-surface);
+    vertical-align: middle;
+}
+
+.user-table tbody tr:last-child td,
+.admin-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.user-table tbody tr:hover,
+.admin-table tbody tr:hover {
+    background-color: var(--uls-surface-low);
+}
+
+.color-swatch {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background-color: var(--service-color, var(--uls-primary));
+    border: 1px solid var(--uls-border);
+    vertical-align: middle;
+    margin-right: 0.4rem;
+}
+
+.acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn-action.edit {
+    background-color: var(--uls-surface-card);
+    color: var(--uls-primary);
+    border-color: var(--uls-border);
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+}
+
+.btn-action.edit:hover {
+    background-color: var(--uls-primary-soft);
+}
+
+.btn-action.calibrate {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+}
+
+.btn-action.reset {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface-variant);
+    border-color: var(--uls-border);
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+}
+
+.btn-action.delete {
+    padding: 0.45rem 0.85rem;
+    font-size: 0.82rem;
+}
+
+/* KPIs Dashboard Admin */
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.25rem;
+}
+
+.kpi-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-card);
+}
+
+/* Filtros por Servicio y Buscador */
+.filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid var(--uls-border);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface-variant);
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.filter-chip.active {
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    border-color: var(--uls-primary);
+}
+
+.search-bar-admin {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    border: 1px solid var(--uls-border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface);
+    font-size: 0.95rem;
+}
+
+.alert-instruction {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    border: 1px solid rgba(0, 43, 122, 0.2);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.15rem;
+    font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   8. RESPONSIVE (MÓVIL Y TABLET)
+   ========================================================================== */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+    .kiosk-container {
+        grid-template-columns: 1fr;
+    }
+    .panel-main {
+        grid-template-columns: 1fr;
+    }
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .main-header {
+        padding: 0.75rem 1rem;
+    }
+    .logo {
+        height: 42px;
+    }
+    .form-container {
+        width: calc(100% - 2rem);
+        margin: 1rem auto;
+        padding: 1.25rem;
+    }
+    .main-header-form {
+        margin: -1.25rem -1.25rem 1.25rem -1.25rem;
+        padding: 1rem;
+    }
+    .panel-container {
+        margin: 1rem auto;
+        padding: 0 0.75rem;
+        gap: 1rem;
+    }
+    .panel-header {
+        flex-direction: column;
+        gap: 0.75rem;
+        text-align: center;
+        padding: 1rem;
+    }
+    .header-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+    }
+    .call-section {
+        padding: 1.25rem;
+    }
+    .ticket-atendido {
+        font-size: 3rem;
+    }
+    .action-buttons-container {
+        flex-direction: column;
+    }
+    .action-buttons-container .btn-action {
+        width: 100%;
+    }
+    .kpi-grid {
+        grid-template-columns: 1fr;
+    }
+    .toolbar {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .toolbar .btn-add {
+        width: 100%;
+    }
+    .admin-nav {
+        padding: 0 1rem;
+        gap: 1rem;
+    }
+    .user-table,
+    .admin-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .user-table th,
+    .user-table td,
+    .admin-table th,
+    .admin-table td {
+        padding: 0.75rem 0.9rem;
+        white-space: nowrap;
+    }
+    .call-body {
+        grid-template-columns: 1fr;
+        text-align: center;
+        padding: 1.25rem;
+    }
+    .module-number {
+        text-align: center;
+        border-left: none;
+        border-top: 1px solid var(--uls-border);
+        padding-left: 0;
+        padding-top: 1rem;
+    }
+}
+
+/* ==========================================================================
+   9. COMPATIBILIDAD COMPLETA CON PLANTILLAS ACTUALES (ESTILO ULS)
+   ========================================================================== */
+
+/* --- A. Pantalla Pública: Logout flotante, VIP en grid y estados vacíos --- */
+.btn-logout-fixed {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 1000;
+    background-color: var(--uls-surface-card);
+    color: var(--uls-primary);
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--uls-border);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.85rem;
+    box-shadow: var(--shadow-card);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-logout-fixed:hover {
+    background-color: var(--uls-primary-soft);
+    border-color: var(--uls-primary);
+}
+
+.call-body .vip-badge {
+    grid-column: 1 / -1;
+    justify-self: center;
+}
+
+.no-history span,
+.no-tickets {
+    width: 100%;
+    text-align: center;
+    color: var(--uls-on-surface-variant);
+    padding: 1rem 0;
+}
+
+.start-box h1 {
+    font-size: 2.5rem;
+    margin: 0 0 0.75rem 0;
+}
+
+.start-box p {
+    font-size: 1.25rem;
+    margin: 0;
+    opacity: 0.9;
+}
+
+/* --- B. Formularios y Vista de Éxito QR --- */
+.header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.header-spacer {
+    width: 110px;
+}
+
+.link-volver {
+    display: block;
+    text-align: center;
+    margin-top: 1.25rem;
+    color: var(--uls-primary);
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.92rem;
+}
+
+.link-volver:hover {
+    text-decoration: underline;
+    color: var(--uls-primary-dark);
+}
+
+.qr-wrapper {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 1.5rem auto;
+}
+
+.btn-new-record {
+    display: flex;
+    width: fit-content;
+    min-width: 220px;
+    margin: 1.5rem auto 0 auto;
+}
+
+/* --- C. Cabecera Panel Staff (Escritorio) --- */
+.header-welcome h3 {
+    margin: 0 0 0.2rem 0;
+    font-family: var(--font-headline);
+    font-size: 1.2rem;
+    color: var(--uls-primary);
+}
+
 .header-welcome p {
     margin: 0;
     font-size: 0.9rem;
-    opacity: 0.8;
+    color: var(--uls-on-surface-variant);
 }
 
 .header-actions {
     display: flex;
     align-items: center;
-    gap: 1rem; /* Espacio entre los botones */
+    gap: 0.75rem;
 }
 
-/* Unificamos un poco el estilo de los botones del header */
-.header-actions .btn {
-    padding: 0.5rem 1rem;
-    border-radius: 4px;
-    text-decoration: none;
-    font-weight: 500;
-    text-align: center;
-    border: none;
-    cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.header-actions .btn-secondary {
-    background-color: #6c757d;
-    color: var(--blanco-uls);
-}
-
-.header-actions .btn-secondary:hover {
-    background-color: #5a6268;
-}
-
-.header-actions .btn-logout {
-    background-color: var(--rojo-uls);
-    color: var(--blanco-uls);
-}
-
-.header-actions .btn-logout:hover {
-    background-color: #a81022;
-}
-
-/* Hacemos un pequeño ajuste al contenedor del panel */
-.panel-container {
-    max-width: 1200px; /* Le damos el mismo ancho que el panel de admin */
-    margin: 2rem auto; /* Lo centramos en la página */
-    background: var(--blanco-uls);
-    border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    overflow: hidden;
+/* --- D. Dashboard Admin: Stats, Gráficos y Tarjetas-Botón --- */
+.admin-nav form {
     display: flex;
-    flex-direction: column;
-}
-.panel-main { display: flex; }
-.call-section, .queue-section { padding: 1.5rem; }
-.call-section { flex: 1; text-align: center; border-right: 1px solid var(--gris-claro); }
-.call-section h4 { margin-top: 0; }
-.queue-section { flex: 1; }
-.waiting-list { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto; }
-.waiting-list li {
-    display: flex; justify-content: space-between; padding: 0.75rem;
-    border-bottom: 1px solid #eee;
-}
-.waiting-list li:last-child { border-bottom: none; }
-.ticket-name { font-weight: 700; }
-.no-tickets { color: #888; text-align: center; }
-.ticket-atendido {
-    font-size: 3rem; color: var(--azul-uls); margin: 1rem 0; font-weight: 700;
+    align-items: center;
+    margin: 0;
 }
 
-.action-buttons {
-    display: flex;
-    gap: 1rem; /* Espacio entre los botones */
-    justify-content: center;
-}
-
-/* Estilo para el nuevo botón "Volver a Llamar" */
-.btn-rellamar {
-    width: 100%;
-    padding: 1rem;
-    font-size: 1.2rem;
-    font-weight: 700;
-    cursor: pointer;
-    background-color: #ffc107; /* Amarillo */
-    color: var(--negro-texto);
-    border: none;
-    border-radius: 8px;
-    transition: background-color 0.2s;
-}
-
-.btn-rellamar:hover {
-    background-color: #e0a800;
-}
-
-/* Ajustamos el tamaño de los botones para que quepan bien */
-.btn-finalizar {
-    font-size: 1.2rem;
-    padding: 1rem;
-}
-
-/* Estilos para información adicional en el Panel de Staff */
-.ticket-rut {
-    color: #555;          /* Gris oscuro para que se lea bien pero no compita con el número */
-    margin-top: -15px;    /* Lo pegamos un poco al número gigante de arriba */
-    margin-bottom: 1rem;  /* Espacio antes de los botones o la siguiente info */
-    font-size: 1.5rem;    /* Tamaño legible */
-    font-weight: 600;
-}
-
-.ticket-registrador {
-    color: #888;          /* Gris más claro para información secundaria */
-    font-size: 0.95rem;   /* Letra pequeña pero legible */
-    margin-top: 0.5rem;
-    margin-bottom: 1.5rem;
-    padding: 0.5rem;
-    background-color: #f8f9fa; /* Un fondo muy suave para destacarlo sutilmente */
-    border-radius: 4px;
-    display: inline-block; /* Para que el fondo gris se ajuste al texto */
-}
-
-/* -------------------- D. Panel de Administración (/admin) -------------------- */
-.admin-body { padding: 0; display: flex; flex-direction: column; flex-grow: 1; min-height: 0; }
-.admin-nav { display: flex; background-color: #e9ecef; border-bottom: 1px solid #ddd; }
-.admin-nav form { display: flex; align-items: center; } /* Centra el botón verticalmente */
-.nav-item {
-    padding: 1rem 1.5rem; text-decoration: none; color: #495057; font-weight: 500;
-}
-.nav-item.active, .nav-item:hover { background-color: var(--blanco-uls); color: var(--azul-uls); }
-.admin-content { padding: 1.5rem; flex-grow: 1; overflow-y: auto; }
-.toolbar { text-align: right; margin-bottom: 1.5rem; }
 .stats-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1.5rem; margin-bottom: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.25rem;
 }
+
 .stat-card {
-    background-color: var(--blanco-uls); padding: 1.5rem; border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-left: 5px solid var(--azul-uls);
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-left: 4px solid var(--uls-primary);
+    border-radius: var(--radius-lg);
+    padding: 1.35rem 1.5rem;
+    box-shadow: var(--shadow-card);
 }
+
 .stat-card h3 {
-    margin: 0 0 0.5rem 0; font-size: 1rem; color: #555; font-weight: 500;
+    margin: 0 0 0.4rem 0;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--uls-on-surface-variant);
 }
-.stat-card p { margin: 0; font-size: 2.5rem; font-weight: 700; color: var(--negro-texto); }
+
+.stat-card p {
+    margin: 0;
+    font-size: 2.25rem;
+    font-weight: 900;
+    color: var(--uls-primary);
+    font-variant-numeric: tabular-nums;
+}
+
 .charts-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 1.5rem;
 }
+
 .chart-container {
-    background-color: var(--blanco-uls);
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
     padding: 1.5rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    box-shadow: var(--shadow-card);
     position: relative;
-    height: 350px; /* Le damos una altura fija para que el canvas pueda dibujarse */
-}
-.user-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-.user-table th, .user-table td { border: 1px solid #ddd; padding: 0.75rem; text-align: left; }
-.user-table th { background-color: var(--gris-claro); font-weight: 700; }
-.user-table tbody tr:nth-child(even) { background-color: #f9f9f9; }
-.color-swatch {
-    display: inline-block; width: 15px; height: 15px; border: 1px solid #ccc;
-    vertical-align: middle; margin-right: 5px; background-color: var(--service-color);
-}
-/* ==========================================================================
-   3. COMPONENTES REUTILIZABLES
-   ========================================================================== */
-/* -------------------- A. Botones (SISTEMA UNIFICADO) -------------------- */
-
-/* 1. Estilo Base (Para TODOS los botones) */
-.btn-action, .btn-submit, .btn-add, .btn-secondary, .btn-success, .btn-danger, .btn-logout {
-    display: inline-flex;       /* Iconos y texto alineados */
-    align-items: center;        /* Centra verticalmente */
-    justify-content: center;    /* Centra horizontalmente */
-    padding: 12px 24px;         /* Tamaño estándar cómodo */
-    font-size: 1rem;
-    font-weight: 700;           /* Negrita */
-    color: var(--blanco-uls);
-    border: none;
-    border-radius: 6px;         /* Bordes suaves */
-    cursor: pointer;
-    transition: all 0.2s ease;  /* Animación suave */
-    text-decoration: none;
-    line-height: 1.2;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-    margin: 0 5px;              /* Espacio lateral */
+    height: 350px;
 }
 
-/* Efecto Hover Genérico */
-.btn-action:hover, .btn-submit:hover, .btn-add:hover, .btn-secondary:hover, .btn-success:hover, .btn-danger:hover {
-    transform: translateY(-2px); /* Se levanta un poco */
-    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
-}
-
-/* Efecto Click */
-.btn-action:active {
-    transform: translateY(0);
-}
-
-.btn-action i { margin-right: 8px; font-size: 1.1em; }
-
-/* -------------------- 2. Colores y Alias (Retro-compatibilidad) -------------------- */
-
-/* VERDE: Éxito / Finalizar */
-.btn-action.finish, .btn-success {
-    background-color: #28a745; 
-}
-.btn-action.finish:hover, .btn-success:hover {
-    background-color: #218838;
-}
-
-/* CIAN: Rellamar / Info */
-.btn-action.recall {
-    background-color: #17a2b8; 
-}
-.btn-action.recall:hover {
-    background-color: #138496;
-}
-
-/* NARANJA / AMARILLO: Ausente / Advertencia / EDITAR */
-.btn-action.absent, .btn-warning {
-    background-color: #ffc107; 
-    color: var(--negro-texto);
-}
-.btn-action.absent:hover, .btn-warning:hover {
-    background-color: #e0a800;
-}
-.btn-action.edit, .btn-action.absent, .btn-warning {
-    background-color: #ffc107; 
-    color: var(--negro-texto);
-}
-.btn-action.edit:hover, .btn-action.absent:hover, .btn-warning:hover {
-    background-color: #e0a800;
-}
-
-/* ROJO: Eliminar / Logout / Peligro */
-.btn-action.delete, .btn-danger, .btn-logout {
-    background-color: var(--rojo-uls); 
-}
-.btn-action.delete:hover, .btn-danger:hover, .btn-logout:hover {
-    background-color: #a81022;
-}
-
-/* AZUL ULS: Primario / Submit (Login) / Agregar */
-.btn-action.primary, .btn-submit, .btn-add {
-    background-color: var(--azul-uls);
-}
-.btn-action.primary:hover, .btn-submit:hover, .btn-add:hover {
-    background-color: #001f54;
-}
-
-/* GRIS: Secundario / Volver */
-.btn-action.secondary, .btn-secondary {
-    background-color: #6c757d;
-}
-.btn-action.secondary:hover, .btn-secondary:hover {
-    background-color: #5a6268;
-}
-/* --- CONTENEDOR DE BOTONES (PANEL STAFF) --- */
-.action-buttons-container {
-    display: flex;              /* Activa el modo Flexbox */
-    justify-content: center;    /* Centra todo el grupo horizontalmente */
-    align-items: center;        /* Alinea verticalmente */
-    gap: 20px;                  /* ¡AQUÍ ESTÁ LA CLAVE! 20px de aire entre cada botón */
-    flex-wrap: wrap;            /* Si la pantalla es chica, permite que bajen */
-    margin-top: 20px;
-    width: 100%;                /* Ocupa todo el ancho disponible */
-}
-
-/* --- BOTONES GRANDES (Para Staff) --- */
-/* Esto asegura que los botones sean grandes como pediste */
-.action-buttons-container .btn-action {
-    padding: 15px 40px;         /* Más gorditos y anchos */
-    font-size: 1.3rem;          /* Letra más grande */
-    width: auto;                /* Deja que el botón crezca según el texto */
-    min-width: 180px;           /* Pero que nunca sea muy chico */
-    margin: 0;                  /* Quitamos márgenes individuales porque el 'gap' del padre ya hace el trabajo */
-}
-
-/* Ajuste para los formularios dentro del contenedor */
-.action-buttons-container form {
-    margin: 0;                  /* Aseguramos que el form no estorbe */
-    display: block;             /* Comportamiento estándar */
-}
-
-/* -------------------- 3. Botones Especiales -------------------- */
-
-/* Botón Logout Flotante (Para pantalla pública) */
-.btn-logout-fixed {
-    position: fixed; top: 15px; left: 15px; z-index: 1000;
-    background-color: var(--blanco-uls); color: var(--azul-uls); padding: 0.5rem 1rem;
-    border-radius: 4px; text-decoration: none; font-weight: 700;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.2); border: 1px solid #ddd;
-    transition: all 0.2s ease;
-}
-.btn-logout-fixed:hover {
-    background-color: #f8f9fa;
-    transform: scale(1.05);
-}
-/* Botón principal del formulario de registro (Escritorio) */
-.btn-registro-submit {
-    width: 100%;
-    margin: 1rem 0 0 0;
-    padding: 1.25rem 1rem;
-    font-size: 1.35rem;
-    box-sizing: border-box;
-    white-space: normal;
-    text-align: center;
-}
-/* -------------------- B. Mensajes Flash -------------------- */
-.flash-message {
-    padding: 1rem; margin-top: 1.5rem; border-radius: 4px; text-align: center;
-    font-size: 1.2rem; font-weight: 500;
-}
-.flash-message.success {
-    background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb;
-}
-.flash-message.error {
-    background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb;
-}
-.flash-message-panel {
-    padding: 1rem; margin: 1rem 1.5rem; border-radius: 4px;
-    text-align: center; font-weight: 500;
-}
-.flash-message-panel.info {
-    background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb;
-}
-
-/* ==========================================================================
-   4. BARRA DE INFORMACIÓN ADICIONAL (RELOJ Y MARQUESINA)
-   ========================================================================== */
-.info-bar {
-    background-color: #444; /* Un gris oscuro que combina */
-    color: var(--blanco-uls);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 0.5rem 2rem;
-    font-size: 1.2rem;
-    font-weight: 500;
-    flex-shrink: 0;
-}
-
-.clock {
-    flex-shrink: 0; /* Evita que el reloj se encoja */
-    margin-right: 2rem; /* Espacio entre el reloj y el mensaje */
-}
-
-.marquee {
-    flex-grow: 1; /* Ocupa el espacio restante */
-    overflow: hidden; /* Oculta el texto que sale del contenedor */
-    white-space: nowrap; /* Evita que el texto se parta en varias líneas */
-    position: relative;
-}
-
-.marquee span {
-    display: inline-block;
-    padding-left: 100%; /* Inicia el texto fuera de la pantalla a la derecha */
-    animation: marquee-scroll 20s linear infinite; /* Aplica la animación */
-}
-
-/* Creamos la animación de desplazamiento */
-@keyframes marquee-scroll {
-    0% {
-        transform: translateX(0);
-    }
-    100% {
-        transform: translateX(-100%); /* Mueve el texto completamente hacia la izquierda */
-    }
-}
-
-/* ==========================================================================
-   5. ESTILOS PARA MÚLTIPLES PANELES DE LLAMADO (MODO TV)
-   ========================================================================== */
-.call-panel-container {
-    display: flex;
-    flex-direction: column;
-    gap: 1vh;     /* Espaciado dinámico */
-    height: 100%;   /* Llenar el contenedor padre */
-    min-height: 0;
-}
-
-.call-panel-container .call-panel {
-    flex: 1;        /* 50% exacto */
-    display: flex;
-    flex-direction: column;
-    justify-content: center; /* Centrar verticalmente */
-    align-items: center;     /* Centrar horizontalmente */
-    overflow: hidden;        /* Cortar excesos */
-    min-height: 0;
-    padding: 0 1rem;         /* Padding lateral seguro */
-    position: relative;      /* Para posicionamiento absoluto si fuera necesario */
-}
-
-/* Ajustes para encabezados en TV */
-.call-panel-container .call-header {
-    font-size: 3.5vh;    /* Ligeramente más pequeño (antes 4vh) */
-    padding: 0;          /* QUITAMOS PADDING que robaba espacio */
-    margin-bottom: 1vh;  /* Espacio controlado hacia abajo */
-    white-space: nowrap;
-    flex-shrink: 0;      /* Prohibido encogerse */
-    line-height: 1.2;
-    width: 100%;
-    text-align: center;
-}
-
-/* --- CUERPO DEL TICKET (Centro) --- */
-.call-panel-container .call-body {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    flex-grow: 1; /* Ocupa el espacio disponible */
-}
-/* NÚMEROS GIGANTES DINÁMICOS */
-.call-panel-container .ticket-number {
-    font-size: 16vh; 
-    line-height: 0.9;   /* CLAVE: Apretar la altura de línea */
-    margin: 0;          /* Sin márgenes externos */
-    font-weight: 700;
-}
-
-.call-panel-container .module-number {
-    font-size: 7vh; 
-    line-height: 1;
-    margin-top: 0;      /* Pegado al número */
-}
-
-.call-panel-container .module-number::before {
-    content: "Módulo "; 
-    font-size: 2.5vh;
-    display: block;     /* Que ocupe su propia línea arriba del número */
-    line-height: 1;
-    margin-bottom: 0.5vh;
-}
-
-/* ==========================================================================
-   6. RESPONSIVE DESIGN (MOBILE & TABLET)
-   ========================================================================== */
-@media (max-width: 992px) {
-    /* Ajustes para Tablets y Laptops pequeñas */
-    .charts-grid {
-        grid-template-columns: 1fr; /* Gráficos en una sola columna */
-    }
-    .chart-container {
-        height: 300px; /* Un poco más bajos */
-    }
-}
-
-@media (max-width: 768px) {
-    /* Ajustes Generales para Móviles */
-    body {
-        height: auto;
-        min-height: 100vh;
-        width: 100%;
-        overflow-y: auto;
-        overflow-x: hidden;
-    }
-
-    /* --- Admin Dashboard --- */
-    .admin-body {
-        display: block;
-        height: auto;
-    }
-
-    .admin-nav {
-        flex-direction: column;
-        padding: 1rem;
-    }
-
-    .admin-nav form {
-        width: 100%;
-        margin-bottom: 1rem;
-    }
-
-    .admin-nav form button {
-        width: 100%;
-        margin: 0;
-    }
-
-    .nav-item {
-        width: 100%;
-        box-sizing: border-box;
-        text-align: center;
-        padding: 1rem;
-        border-bottom: 1px solid #ddd;
-    }
-
-    .admin-content {
-        padding: 1rem;
-        overflow: visible;
-    }
-
-    .stats-grid {
-        grid-template-columns: 1fr;
-    }
-
-    /* --- Tablas (Usuarios, Servicios y Monitor) --- */
-    .user-table {
-        display: block;
-        overflow-x: auto;
-        white-space: nowrap;
-    }
-
-    /* --- Formularios (Registro, Login, etc.) --- */
-    .form-container {
-        margin: 1rem;
-        padding: 1.5rem;
-        width: auto;
-    }
-
-    .main-header-form {
-        margin: -1.5rem -1.5rem 1.5rem -1.5rem;
-    }
-
-    /* --- Header de Usuario Logueado --- */
-    .panel-header {
-        flex-direction: column;
-        text-align: center;
-        gap: 1rem;
-        padding: 1rem;
-    }
-
-    .header-actions {
-        width: 100%;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .header-actions .btn,
-    .header-actions .btn-secondary,
-    .header-actions .btn-logout {
-        width: 100%;
-        display: block;
-        box-sizing: border-box;
-        margin: 0;
-    }
-
-    /* --- Panel Staff en celular --- */
-    .panel-container {
-        margin: 0.75rem;
-    }
-
-    .panel-main {
-        flex-direction: column;
-    }
-
-    .call-section {
-        border-right: none;
-        border-bottom: 1px solid var(--gris-claro);
-    }
-
-    /* --- Botones grandes en celular --- */
-    .action-buttons-container {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-    }
-
-    .btn-action {
-        width: 100%;
-        margin: 0 0 10px 0;
-        justify-content: center;
-        padding: 15px;
-    }
-
-    /* --- Mantener compactos los botones dentro de tablas en celular --- */
-    .user-table .btn-action {
-        width: auto;
-        padding: 8px 12px;
-        font-size: 0.85rem;
-        margin: 0 4px 0 0;
-    }
-
-    /* --- Botones parejos en Atenciones en Curso --- */
-    .monitor-actions {
-        width: 100%;
-    }
-
-    .monitor-actions a {
-        width: 100%;
-        box-sizing: border-box;
-        margin: 0;
-    }
-
-    /* --- Vista de Éxito (QR) en celular --- */
-    .ticket-display-large {
-        font-size: 3.5rem;
-    }
-
-    .success-title {
-        font-size: 1.5rem;
-    }
-
-    .qr-image {
-        width: 150px;
-        height: 150px;
-    }
-
-    .btn-new-record {
-        width: 90%;
-    }
-
-    /* --- Botón de registro en celular --- */
-    .btn-registro-submit {
-        font-size: 1.05rem;
-        padding: 1rem 0.75rem;
-        line-height: 1.3;
-    }
-}
-
-/* ==========================================================================
-   7. BOTONES DEL DASHBOARD DE ADMIN (Tarjetas de Enlace)
-   ========================================================================== */
-
-/* Estilo base para las tarjetas que funcionan como botones grandes */
 .dashboard-card-btn {
-    display: block; /* Para que ocupe el ancho y sea clickable entero */
-    text-decoration: none; /* Quitamos subrayado del enlace */
-    height: 100%; /* Para que todas las tarjetas en una fila tengan la misma altura */
+    display: block;
+    text-decoration: none;
+    height: 100%;
     transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .dashboard-card-btn:hover {
-    transform: translateY(-5px); /* Efecto de "levantarse" al pasar el mouse */
-    box-shadow: 0 8px 15px rgba(0,0,0,0.1); /* Sombra más pronunciada */
+    transform: translateY(-3px);
 }
 
-/* Estilo específico para la tarjeta de "Tickets Activos" (Advertencia/Corrección) */
+.dashboard-card-btn .card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    height: 100%;
+}
+
 .dashboard-card-btn.warning .card {
-    border: 1px solid #ffc107; /* Borde amarillo */
-    border-left: 5px solid #ffc107; /* Borde izquierdo más grueso */
+    border-left: 4px solid var(--uls-secondary);
 }
 
 .dashboard-card-btn.warning .card-title {
-    color: #d39e00; /* Texto amarillo oscuro */
+    color: var(--uls-secondary);
     font-weight: 700;
 }
 
-.dashboard-card-btn.warning .card-body {
-    color: #555; /* Texto del cuerpo gris */
-}
-
-.dashboard-card-btn.warning .btn-outline {
-    color: #d39e00;
-    border-color: #ffc107;
-}
-
-.dashboard-card-btn.warning .btn-outline:hover {
-    background-color: #ffc107;
-    color: #000;
-}
-
-/* Iconos grandes dentro de las tarjetas */
 .dashboard-card-icon {
-    font-size: 2.5rem;
-    margin-bottom: 1rem;
+    font-size: 2.2rem;
+    margin-bottom: 0.75rem;
     display: block;
+    color: var(--uls-primary);
+}
+
+.dashboard-card-btn.warning .dashboard-card-icon {
+    color: var(--uls-secondary);
+}
+
+/* --- E. Botones, Badges y Flash Faltantes --- */
+.btn-add:hover {
+    background-color: var(--uls-primary-dark);
+    color: #FFFFFF;
+}
+
+.btn-action.secondary,
+.btn-secondary {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface);
+    border-color: var(--uls-border);
+}
+
+.btn-action.secondary:hover,
+.btn-secondary:hover {
+    background-color: var(--uls-border);
+    color: var(--uls-on-surface);
+}
+
+.btn-action.delete:hover,
+.btn-danger:hover,
+.btn-logout:hover {
+    background-color: var(--uls-secondary-dark);
+    color: #FFFFFF;
+}
+
+.flash-message.warning {
+    background-color: #FFF4E5;
+    color: #663C00;
+    border: 1px solid #FFD8A8;
+}
+
+.flash-message-panel.info {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    border: 1px solid rgba(0, 43, 122, 0.2);
+}
+
+.badge-pref {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.badge-pref.si {
+    background-color: var(--uls-tertiary-soft);
+    color: #00210C;
+}
+
+.badge-pref.no {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface-variant);
+}
+
+/* --- F. Ajustes Responsive Faltantes --- */
+@media (max-width: 1024px) {
+    .public-display-body {
+        height: auto;
+        min-height: 100vh;
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 992px) {
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+    .chart-container {
+        height: 300px;
+    }
+}
+
+@media (max-width: 768px) {
+    .monitor-actions,
+    .monitor-actions a {
+        width: 100%;
+    }
+}
+
+/* ==========================================================================
+   10. VISTA DE REGISTRO DE TICKET Y CABECERA DE OPERADOR
+   ========================================================================== */
+.header-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.operator-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--uls-surface-low);
+    border: 1px solid var(--uls-border);
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-md);
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.operator-chip i {
+    color: var(--uls-primary);
+}
+
+.btn-header-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.95rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--uls-border);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface-variant);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-header-outline:hover {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-primary);
+    border-color: var(--uls-primary);
+}
+
+.btn-header-logout:hover {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border-color: rgba(187, 0, 39, 0.35);
+}
+
+/* Contenedor principal centrado */
+.registro-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+}
+
+.registro-card-wrapper {
+    width: 100%;
+    max-width: 560px;
+}
+
+.registro-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.registro-card-header {
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+    padding: 1.5rem 2rem;
+}
+
+.registro-card-header h2 {
+    font-family: var(--font-headline);
+    font-size: 1.3rem;
+    color: var(--uls-primary);
+    margin: 0 0 0.35rem 0;
+}
+
+.registro-card-header p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.registro-success-header {
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+}
+
+.registro-success-header i {
+    font-size: 1.35rem;
+}
+
+.registro-success-header h2 {
+    font-family: var(--font-headline);
+    font-size: 1.3rem;
+    color: #FFFFFF;
+    margin: 0;
+}
+
+.registro-card-body {
+    padding: 2rem;
+}
+
+.registro-flashes {
+    margin-bottom: 1.25rem;
+}
+
+.registro-flashes .flash-message {
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+}
+
+.input-mono {
+    font-family: var(--font-mono) !important;
+    font-weight: 600;
+}
+
+.field-hint {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.84rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.field-error {
+    display: block;
+    margin-top: 0.3rem;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--uls-secondary);
+}
+
+/* Caja completa clicable de Atención Preferencial */
+.preferencial-box {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin: 1.25rem 0 1.5rem 0;
+    padding: 1rem;
+    background-color: var(--uls-surface-low);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.preferencial-box:hover {
+    background-color: #ECEEF0;
+    border-color: var(--uls-border-strong);
+}
+
+.preferencial-check {
+    width: 20px !important;
+    height: 20px !important;
+    margin: 0 !important;
+    flex-shrink: 0;
+    accent-color: var(--uls-secondary);
+    cursor: pointer;
+}
+
+.preferencial-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.preferencial-title {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.preferencial-desc {
+    font-size: 0.86rem;
+    color: var(--uls-on-surface-variant);
+}
+
+/* Detalles Vista de Éxito / QR */
+.success-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    color: var(--uls-on-surface-variant);
+}
+
+.vip-badge-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border: 1px solid rgba(187, 0, 39, 0.25);
+    padding: 0.35rem 0.95rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 1.25rem;
+}
+
+.registro-qr-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: fit-content;
+    margin: 0 auto 1.5rem auto;
+}
+
+.qr-inner-frame {
+    background-color: var(--uls-surface-card);
+    padding: 0.65rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--uls-border);
+}
+
+.btn-new-record-full {
+    width: 100%;
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .main-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.85rem;
+    }
+    .header-brand {
+        justify-content: center;
+    }
+    .header-nav {
+        justify-content: center;
+    }
+    .registro-main {
+        padding: 1.25rem 1rem;
+    }
+    .registro-card-header,
+    .registro-card-body {
+        padding: 1.25rem;
+    }
+}
+
+/* ==========================================================================
+   11. VISTA DE INICIO DE SESIÓN (/login)
+   ========================================================================== */
+.login-main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 1.25rem;
+}
+
+.login-wrapper {
+    width: 100%;
+    max-width: 448px;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.login-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.login-card-header {
+    background-color: var(--uls-surface-card);
+    border-bottom: 2px solid var(--uls-primary);
+    padding: 1.5rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+}
+
+.login-system-tag {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.login-card-body {
+    padding: 2rem;
+}
+
+.login-intro {
+    margin-bottom: 1.5rem;
+}
+
+.login-intro h1 {
+    font-family: var(--font-headline);
+    font-size: 1.35rem;
+    color: var(--uls-primary);
+    margin: 0 0 0.3rem 0;
+}
+
+.login-intro p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.login-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.login-input-icon {
+    position: absolute;
+    left: 0.95rem;
+    color: var(--uls-on-surface-variant);
+    font-size: 0.95rem;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.form-group .login-input-wrapper input {
+    padding-left: 2.6rem;
+    padding-right: 0.95rem;
+}
+
+.form-group .login-input-wrapper.has-toggle input {
+    padding-right: 2.75rem;
+}
+
+.btn-toggle-password {
+    position: absolute;
+    right: 0.5rem;
+    background: transparent;
+    border: none;
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--uls-on-surface-variant);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: color 0.2s ease, background-color 0.2s ease;
+    z-index: 2;
+}
+
+.btn-toggle-password:hover {
+    color: var(--uls-primary);
+    background-color: var(--uls-surface-low);
+}
+
+.login-flashes {
+    margin-bottom: 1rem;
+}
+
+.flash-with-icon {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.6rem;
+    text-align: left;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
+}
+
+.flash-with-icon i {
+    font-size: 1.05rem;
+    flex-shrink: 0;
+}
+
+.btn-login-submit {
+    width: 100%;
+    padding: 0.85rem 1.25rem;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 0.25rem;
+}
+
+.login-institutional-note {
+    margin: 0;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--uls-on-surface-variant);
+}
+
+@media (max-width: 768px) {
+    .login-main {
+        padding: 1.5rem 1rem;
+    }
+    .login-card-header,
+    .login-card-body {
+        padding: 1.35rem;
+    }
+}
+
+/* ==========================================================================
+   12. PANEL DE ATENCIÓN DEL STAFF (/panel)
+   ========================================================================== */
+.module-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    padding: 0.5rem 0.95rem;
+    border-radius: var(--radius-md);
+    font-size: 0.92rem;
+    font-weight: 700;
+}
+
+.staff-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 2.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.staff-flashes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.staff-flashes .flash-message-panel {
+    margin: 0;
+}
+
+.staff-grid {
+    display: grid;
+    grid-template-columns: 5fr 7fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.staff-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.staff-card-header-active {
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    padding: 1rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.staff-card-header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.staff-card-header-title i {
+    font-size: 1.15rem;
+}
+
+.staff-card-header-active h2 {
+    font-family: var(--font-headline);
+    font-size: 1.2rem;
+    color: #FFFFFF;
+    margin: 0;
+}
+
+.badge-en-curso {
+    display: inline-flex;
+    align-items: center;
+    background-color: #FFFFFF;
+    color: var(--uls-primary);
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.staff-card-header-idle {
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+    padding: 1rem 1.5rem;
+}
+
+.staff-card-header-idle h2 {
+    font-family: var(--font-headline);
+    font-size: 1.2rem;
+    color: var(--uls-primary);
+    margin: 0;
+}
+
+.staff-card-body {
+    padding: 1.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.staff-ticket-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.45rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--uls-border);
+}
+
+.staff-ticket-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.75px;
+    color: var(--uls-on-surface-variant);
+}
+
+.staff-ticket-summary .ticket-atendido {
+    margin: 0.1rem 0;
+    line-height: 1.05;
+}
+
+.staff-vip-tag {
+    margin-bottom: 0.25rem;
+}
+
+.staff-ticket-summary .ticket-rut {
+    margin-bottom: 0.15rem;
+}
+
+.staff-ticket-summary .ticket-registrador {
+    margin: 0.15rem 0 0 0;
+}
+
+.staff-actions-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.staff-actions-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.staff-action-form {
+    width: 100%;
+    margin: 0;
+}
+
+.staff-btn-full {
+    width: 100%;
+    padding: 0.85rem 1rem;
+}
+
+.staff-btn-finish {
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 0.95rem 1.25rem;
+}
+
+/* Estado Disponible */
+.staff-idle-body {
+    align-items: center;
+    text-align: center;
+    gap: 1.5rem;
+    padding: 2rem 1.75rem;
+}
+
+.staff-idle-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.staff-idle-subtitle {
+    font-size: 0.92rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.staff-idle-module {
+    font-family: var(--font-headline);
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--uls-primary);
+    margin: 0;
+}
+
+.staff-btn-call-next {
+    padding: 1.15rem 1.5rem;
+    font-size: 1.15rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Columna Derecha: Colas en Espera */
+.staff-queue-column {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.queue-realtime-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.staff-queue-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.queue-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.queue-card-header {
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.queue-header-left {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.queue-header-left h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.dot-primary {
+    background-color: var(--uls-primary);
+}
+
+.dot-secondary {
+    background-color: var(--uls-secondary);
+}
+
+.priority-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.priority-pill-normal {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+}
+
+.priority-pill-vip {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+}
+
+.count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 28px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.count-badge-normal {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+}
+
+.count-badge-vip {
+    background-color: var(--uls-secondary);
+    color: #FFFFFF;
+}
+
+.staff-waiting-list {
+    border: none;
+    border-radius: 0;
+    max-height: 420px;
+    flex: 1;
+}
+
+.staff-waiting-list .ticket-name {
+    font-size: 1.15rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ticket-name-vip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--uls-secondary) !important;
+}
+
+@media (max-width: 1024px) {
+    .staff-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .staff-main {
+        padding: 1.25rem 1rem;
+    }
+    .staff-card-body {
+        padding: 1.25rem;
+    }
+    .staff-queue-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 480px) {
+    .staff-actions-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   13. VISTA MÓVIL DE SEGUIMIENTO QR (/ticket/<id>)
+   ========================================================================== */
+.mobile-header {
+    background-color: var(--uls-surface-card);
+    border-bottom: 2px solid var(--uls-primary);
+    padding: 0.9rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mobile-logo {
+    height: 40px;
+    width: auto;
+    object-fit: contain;
+}
+
+.mobile-main {
+    flex: 1;
+    width: 100%;
+    max-width: 448px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+}
+
+.mobile-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.35rem;
+}
+
+.mobile-card .status-badge {
+    margin-bottom: 0.35rem;
+}
+
+.status-atencion {
+    animation: mobile-status-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes mobile-status-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.8; transform: scale(1.03); }
+}
+
+.mobile-label {
+    margin: 0.25rem 0 0 0;
+    font-size: 0.9rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.mobile-ticket-number {
+    font-size: 3.5rem;
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -1px;
+    margin: 0.15rem 0;
+}
+
+.mobile-service-name {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.mobile-wait-label {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.mobile-wait-count {
+    font-size: 3rem;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--uls-primary);
+    transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.mobile-wait-count.is-updated {
+    color: var(--uls-secondary);
+    transform: scale(1.12);
+}
+
+.mobile-wait-hint {
+    margin: 0.35rem 0 0 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--uls-on-surface-variant);
+}
+
+/* Sugerencia Trámite Online */
+.mobile-online-card {
+    background-color: rgba(219, 225, 255, 0.45);
+    border: 1px solid rgba(0, 43, 122, 0.22);
+    border-radius: var(--radius-md);
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.mobile-online-body {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    text-align: left;
+}
+
+.mobile-online-icon {
+    color: var(--uls-primary);
+    font-size: 1.15rem;
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+}
+
+.mobile-online-text h2 {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--uls-primary);
+    margin: 0 0 0.25rem 0;
+}
+
+.mobile-online-text p {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.4;
+    color: var(--uls-on-surface);
+}
+
+.mobile-btn-full {
+    width: 100%;
+    padding: 0.75rem 1rem;
+}
+
+/* Alerta de Llamado Activo */
+.mobile-call-alert {
+    background-color: var(--uls-tertiary-soft);
+    border: 2px solid var(--uls-tertiary);
+    color: #00210C;
+    border-radius: var(--radius-lg);
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.45rem;
+}
+
+.mobile-alert-icon {
+    font-size: 2rem;
+    color: var(--uls-tertiary);
+}
+
+.mobile-call-alert h2 {
+    font-family: var(--font-headline);
+    font-size: 1.4rem;
+    color: #00210C;
+    margin: 0;
+}
+
+.mobile-call-alert p {
+    margin: 0;
+    font-size: 1rem;
+    color: #00210C;
+}
+
+.mobile-modulo-destino {
+    font-size: 2.25rem;
+    font-weight: 900;
+    line-height: 1.1;
+    color: var(--uls-tertiary);
+}
+
+/* Ticket Finalizado */
+.mobile-finished-card {
+    gap: 0.85rem;
+}
+
+.mobile-finished-icon {
+    font-size: 2.25rem;
+    color: var(--uls-tertiary);
+}
+
+.mobile-finished-text {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+/* ==========================================================================
+   14. ADMINISTRACIÓN: SUBNAVEGACIÓN Y TABLAS INSTITUCIONALES
+   ========================================================================== */
+.admin-subnav {
+    background-color: var(--uls-surface-card);
+    border-bottom: 1px solid var(--uls-border);
+    padding: 0 2rem;
+    flex-shrink: 0;
+}
+
+.admin-subnav-inner {
+    max-width: 1320px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    overflow-x: auto;
+}
+
+.admin-subnav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.9rem 0.25rem;
+    border-bottom: 2px solid transparent;
+    color: var(--uls-on-surface-variant);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-subnav-link:hover {
+    color: var(--uls-primary);
+}
+
+.admin-subnav-link.active {
+    color: var(--uls-primary);
+    border-bottom-color: var(--uls-primary);
+}
+
+.admin-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 1.75rem 1.5rem 2.25rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.admin-flashes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.admin-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.admin-page-heading h2 {
+    font-family: var(--font-headline);
+    font-size: 1.35rem;
+    color: var(--uls-on-surface);
+    margin: 0 0 0.25rem 0;
+}
+
+.admin-page-heading p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.btn-admin-primary {
+    padding: 0.75rem 1.35rem;
+    font-size: 0.88rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Tarjeta y Tabla de Datos */
+.admin-table-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+}
+
+.admin-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.uls-data-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.uls-data-table thead tr {
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+}
+
+.uls-data-table th {
+    padding: 0.9rem 1.25rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.65px;
+    color: var(--uls-on-surface-variant);
+    white-space: nowrap;
+}
+
+.uls-data-table td {
+    padding: 0.9rem 1.25rem;
+    border-bottom: 1px solid var(--uls-border);
+    font-size: 0.94rem;
+    color: var(--uls-on-surface);
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+.uls-data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.uls-data-table tbody tr:hover {
+    background-color: var(--uls-surface-low);
+}
+
+.uls-data-table .col-actions {
+    text-align: right;
+}
+
+.cell-strong {
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.cell-muted {
+    color: var(--uls-on-surface-variant);
+}
+
+.cell-mono {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+.cell-primary {
+    color: var(--uls-primary);
+}
+
+.role-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.role-pill.role-admin {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+}
+
+.role-pill.role-default {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface);
+}
+
+.table-actions-group {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.table-action-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.btn-table {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-table-edit {
+    background-color: var(--uls-surface-card);
+    color: var(--uls-primary);
+    border-color: var(--uls-border);
+}
+
+.btn-table-edit:hover {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    border-color: var(--uls-primary);
+}
+
+.btn-table-delete {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border-color: rgba(187, 0, 39, 0.2);
+}
+
+.btn-table-delete:hover {
+    background-color: var(--uls-secondary);
+    color: #FFFFFF;
+}
+
+.table-empty-cell {
+    text-align: center;
+    color: var(--uls-on-surface-variant);
+    padding: 2rem 1.25rem !important;
+}
+
+@media (max-width: 768px) {
+    .admin-subnav {
+        padding: 0 1rem;
+    }
+    .admin-main {
+        padding: 1.25rem 1rem;
+    }
+    .btn-admin-primary {
+        width: 100%;
+    }
+    .uls-data-table th,
+    .uls-data-table td {
+        padding: 0.75rem 0.9rem;
+    }
+}
+
+/* ==========================================================================
+   15. DASHBOARD DE ADMINISTRACIÓN (/admin/dashboard)
+   ========================================================================== */
+.admin-subnav-with-action {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.admin-subnav-links {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    overflow-x: auto;
+}
+
+.subnav-toggle-form {
+    margin: 0.4rem 0;
+    display: flex;
+    align-items: center;
+}
+
+.btn-toggle-sistema {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: var(--radius-md);
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-toggle-sistema.is-open {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border: 1px solid rgba(187, 0, 39, 0.3);
+}
+
+.btn-toggle-sistema.is-open:hover {
+    background-color: var(--uls-secondary);
+    color: #FFFFFF;
+}
+
+.btn-toggle-sistema.is-closed {
+    background-color: var(--uls-tertiary-soft);
+    color: #00210C;
+    border: 1px solid rgba(29, 80, 46, 0.3);
+}
+
+.btn-toggle-sistema.is-closed:hover {
+    background-color: var(--uls-tertiary);
+    color: #FFFFFF;
+}
+
+.btn-admin-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.15rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--uls-border);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-primary);
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-admin-outline:hover {
+    background-color: var(--uls-primary-soft);
+    border-color: var(--uls-primary);
+    color: var(--uls-primary-dark);
+}
+
+/* Tarjetas de Acceso Rápido Operativo */
+.dash-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.25rem;
+    align-items: stretch;
+}
+
+.dash-action-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 1.35rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.dash-action-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.dash-icon-box {
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.dash-icon-box.is-secondary {
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+}
+
+.dash-icon-box.is-tertiary {
+    background-color: var(--uls-tertiary-soft);
+    color: #00210C;
+}
+
+.dash-action-text h3 {
+    margin: 0 0 0.2rem 0;
+    font-family: var(--font-body);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.dash-action-text p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--uls-on-surface-variant);
+}
+
+.btn-dash-action {
+    padding: 0.6rem 1.1rem;
+    font-size: 0.84rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    flex-shrink: 0;
+}
+
+/* 5 Indicadores KPI */
+.dash-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+}
+
+.dash-kpi-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+    padding: 1.1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.45rem;
+}
+
+.dash-kpi-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.65px;
+    color: var(--uls-on-surface-variant);
+}
+
+.dash-kpi-value {
+    font-size: 2rem;
+    font-weight: 900;
+    line-height: 1.1;
+}
+
+.dash-kpi-value.kpi-primary {
+    color: var(--uls-primary);
+}
+
+.dash-kpi-value.kpi-secondary {
+    color: var(--uls-secondary);
+}
+
+.dash-kpi-value.kpi-tertiary {
+    color: var(--uls-tertiary);
+}
+
+.dash-kpi-value.kpi-neutral {
+    color: var(--uls-on-surface);
+}
+
+/* Gráficos Analíticos */
+.dash-charts-grid {
+    display: grid;
+    grid-template-columns: 7fr 5fr;
+    gap: 1.25rem;
+    align-items: stretch;
+}
+
+.dash-chart-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 1.35rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.dash-chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.dash-chart-header h3 {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.dash-chart-tag {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.65px;
+    color: var(--uls-on-surface-variant);
+    flex-shrink: 0;
+}
+
+.dash-chart-canvas-wrap {
+    position: relative;
+    height: 290px;
+    width: 100%;
+    flex: 1;
+}
+
+@media (max-width: 1024px) {
+    .dash-kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+    .dash-charts-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .dash-actions-grid {
+        grid-template-columns: 1fr;
+    }
+    .dash-action-card {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .btn-dash-action,
+    .btn-admin-outline {
+        width: 100%;
+    }
+    .dash-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    .dash-kpi-card-wide {
+        grid-column: span 2;
+    }
+    .subnav-toggle-form,
+    .btn-toggle-sistema {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   16. FORMULARIOS ADMINISTRATIVOS (USUARIOS Y SERVICIOS)
+   ========================================================================== */
+.btn-header-back {
+    color: var(--uls-primary);
+}
+
+.btn-header-back:hover {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    border-color: var(--uls-primary);
+}
+
+.staff-fields-group .preferencial-box {
+    margin-top: 0.5rem;
+}
+
+.form-group .input-readonly {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface-variant);
+    border-color: var(--uls-border);
+    cursor: not-allowed;
+}
+
+.form-group .input-readonly:focus {
+    border-color: var(--uls-border);
+    box-shadow: none;
+}
+
+.form-row-2col {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.color-input-group {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.color-picker-native {
+    width: 44px !important;
+    height: 44px;
+    padding: 3px !important;
+    border: 1px solid var(--uls-border-strong) !important;
+    border-radius: var(--radius-md) !important;
+    background-color: var(--uls-surface-card);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.check-primary {
+    accent-color: var(--uls-primary);
+}
+
+@media (max-width: 640px) {
+    .form-row-2col {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+}
+
+.card-back-footer {
+    margin-top: 1.5rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--uls-border);
+    text-align: center;
+}
+
+.btn-link-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    color: var(--uls-primary);
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.btn-link-back:hover {
+    color: var(--uls-primary-dark);
+    text-decoration: underline;
+}
+
+/* ==========================================================================
+   17. GESTIÓN DE SERVICIOS Y MODAL INSTITUCIONAL
+   ========================================================================== */
+.prefix-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    padding: 0.2rem 0.7rem;
+    border-radius: 9999px;
+    background-color: var(--uls-surface-low);
+    border: 1px solid var(--service-color, var(--uls-primary));
+    color: var(--service-color, var(--uls-primary));
+    font-size: 0.88rem;
+    font-weight: 800;
+}
+
+.service-color-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.service-color-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    border: 1px solid var(--uls-border);
+    flex-shrink: 0;
+}
+
+.btn-table-calibrate {
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    border-color: rgba(0, 43, 122, 0.15);
+}
+
+.btn-table-calibrate:hover {
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+}
+
+.btn-table-reset {
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface-variant);
+    border-color: var(--uls-border);
+}
+
+.btn-table-reset:hover {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface);
+    border-color: var(--uls-border-strong);
+}
+
+/* Modal Institucional */
+.uls-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background-color: rgba(25, 28, 30, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+}
+
+.uls-modal-backdrop[hidden] {
+    display: none !important;
+}
+
+.uls-modal-dialog {
+    width: 100%;
+    max-width: 460px;
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 12px 30px rgba(0, 23, 75, 0.18);
+    overflow: hidden;
+}
+
+.uls-modal-header {
+    background-color: var(--uls-surface-low);
+    border-bottom: 1px solid var(--uls-border);
+    padding: 1rem 1.35rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.uls-modal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--uls-primary);
+}
+
+.uls-modal-title-group i {
+    font-size: 1.1rem;
+}
+
+.uls-modal-title-group h3 {
+    margin: 0;
+    font-family: var(--font-headline);
+    font-size: 1.15rem;
+    color: var(--uls-primary);
+}
+
+.uls-modal-close {
+    background: transparent;
+    border: none;
+    padding: 0.35rem 0.5rem;
+    border-radius: var(--radius-sm);
+    color: var(--uls-on-surface-variant);
+    cursor: pointer;
+    font-size: 1.1rem;
+    line-height: 1;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.uls-modal-close:hover {
+    background-color: #E6E8EA;
+    color: var(--uls-on-surface);
+}
+
+.uls-modal-body {
+    padding: 1.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.uls-modal-desc {
+    margin: 0 0 1rem 0;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--uls-on-surface-variant);
+}
+
+.uls-modal-service-name {
+    color: var(--uls-on-surface);
+}
+
+.uls-modal-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    background-color: var(--uls-primary-soft);
+    color: var(--uls-primary-dark);
+    padding: 0.75rem 0.95rem;
+    border-radius: var(--radius-md);
+    font-size: 0.88rem;
+    margin-bottom: 1rem;
+}
+
+.uls-modal-info i {
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+}
+
+.uls-modal-info p {
+    margin: 0;
+}
+
+.uls-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.65rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--uls-border);
+}
+
+.btn-modal-cancel {
+    padding: 0.65rem 1.05rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--uls-border);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface-variant);
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-modal-cancel:hover {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface);
+}
+
+.btn-modal-save {
+    padding: 0.65rem 1.15rem;
+}
+
+/* ==========================================================================
+   18. MONITOR DE ATENCIONES EN CURSO (/admin/atenciones)
+   ========================================================================== */
+.monitor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.filter-label {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--uls-on-surface-variant);
+    margin-right: 0.25rem;
+}
+
+.filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 9999px;
+    border: 1px solid var(--uls-border);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface);
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.filter-btn:hover {
+    background-color: var(--uls-surface-low);
+    border-color: var(--uls-border-strong);
+}
+
+.filter-btn.active {
+    background-color: var(--uls-primary);
+    color: #FFFFFF;
+    border-color: var(--uls-primary);
+}
+
+.filter-color-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+    display: inline-block;
+    flex-shrink: 0;
+}
+
+.filter-btn.active .filter-color-dot {
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9);
+}
+
+.service-cell,
+.ticket-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.ticket-code-bold {
+    font-weight: 800;
+    font-size: 1rem;
+}
+
+.badge-alerta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--uls-secondary-soft);
+    color: var(--uls-secondary-dark);
+    border: 1px solid rgba(187, 0, 39, 0.2);
+    padding: 0.22rem 0.7rem;
+    border-radius: 9999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.monitor-empty-card {
+    background-color: var(--uls-surface-card);
+    border: 1px solid var(--uls-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.monitor-empty-icon {
+    font-size: 2.25rem;
+    color: var(--uls-tertiary);
+}
+
+.monitor-empty-text {
+    margin: 0;
+    font-size: 0.98rem;
+    color: var(--uls-on-surface-variant);
+}
+
+@media (max-width: 768px) {
+    .monitor-actions {
+        width: 100%;
+    }
+    .monitor-actions > a {
+        flex: 1 1 auto;
+        justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   19. GESTIÓN DE TICKETS ACTIVOS (/admin/tickets)
+   ========================================================================== */
+.admin-info-banner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: rgba(219, 225, 255, 0.5);
+    border: 1px solid rgba(0, 43, 122, 0.2);
+    color: var(--uls-on-surface);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1.25rem;
+}
+
+.admin-info-icon {
+    color: var(--uls-primary);
+    font-size: 1.2rem;
+    flex-shrink: 0;
+}
+
+.admin-info-banner p {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+
+.search-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.search-input-icon {
+    position: absolute;
+    left: 1rem;
+    color: var(--uls-on-surface-variant);
+    font-size: 0.95rem;
+    pointer-events: none;
+}
+
+.search-input-field {
+    width: 100%;
+    padding: 0.75rem 1rem 0.75rem 2.75rem;
+    border: 1px solid var(--uls-border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--uls-surface-card);
+    color: var(--uls-on-surface);
+    font-family: var(--font-body);
+    font-size: 0.98rem;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-input-field::placeholder {
+    color: var(--uls-on-surface-variant);
+    opacity: 0.8;
+}
+
+.search-input-field:focus {
+    outline: none;
+    border-color: var(--uls-primary);
+    box-shadow: 0 0 0 3px rgba(0, 43, 122, 0.12);
+}
+
+.service-module-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    background-color: var(--uls-surface-low);
+    border: 1px solid var(--uls-border);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--uls-on-surface);
+}
+
+.ticket-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.7rem;
+    border-radius: 9999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.ticket-status-pill.is-espera {
+    background-color: var(--uls-surface-low);
+    color: var(--uls-on-surface);
+    border: 1px solid var(--uls-border);
+}
+
+.ticket-status-pill.is-atencion {
+    background-color: var(--uls-tertiary-soft);
+    color: #00210C;
+    border: 1px solid rgba(29, 80, 46, 0.2);
+}
+
+.table-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 0;
 }

@@ -207,7 +207,25 @@ def _get_resumen_servicios():
         resumen.append(datos_ticket)
     return resumen
 
-# --- FUNCIÓN DE VALIDACIÓN DE RUT ---
+
+def normalizar_rut(rut_raw):
+    if not rut_raw:
+        return ""
+    # Elimina puntos, guiones, espacios o cualquier carácter extraño y pasa 'k' a 'K'
+    limpio = re.sub(r'[^0-9kK]', '', rut_raw).upper()
+    if len(limpio) < 2:
+        return limpio
+
+    cuerpo, dv = limpio[:-1], limpio[-1]
+
+    # Formato estándar con puntos y guion (ej: 12.345.678-K)
+    if cuerpo.isdigit():
+        cuerpo_fmt = f"{int(cuerpo):,}".replace(",", ".")
+        return f"{cuerpo_fmt}-{dv}"
+
+    return f"{cuerpo}-{dv}"
+
+
 def validar_rut(rut_completo):
     """
     Valida si un RUT chileno es matemáticamente correcto.
@@ -315,7 +333,7 @@ def create_app():
 
                 if current_user.rol not in roles:
                     flash("Acceso denegado. No tienes permisos para esta sección.", "error")
-                    return redirect(url_for('pantalla_publica'))
+                    return redirect(url_for('login'))
                 return f(*args, **kwargs)
             return decorated_function
         return decorator
@@ -350,7 +368,7 @@ def create_app():
         form.servicio.choices = [(s.id, s.nombre_modulo) for s in Servicio.query.all()]
 
         if form.validate_on_submit():
-            rut_cliente = form.rut.data
+            rut_cliente = normalizar_rut(form.rut.data)
             servicio_id = form.servicio.data
 
             # --- BLOQUE DE VALIDACIÓN RUT---
@@ -464,7 +482,7 @@ def create_app():
             return "Ticket no encontrado", 404
         # Lógica de optimización:
         # Si el ticket ya finalizó, mostramos una vista estática (sin sockets)
-        if ticket.estado == 'finalizado':
+        if ticket.estado in ('finalizado', 'ausente', 'anulado'):
             return render_template('mobile_view.html', ticket=ticket, espera=0, finalizado=True)
 
         # Si está vivo, calculamos cuántos hay antes que él en SU servicio
@@ -732,17 +750,20 @@ def create_app():
     @login_required
     @role_required('admin')
     def eliminar_usuario(user_id):
-        # Nos aseguramos de que el admin no se pueda eliminar a sí mismo
         if user_id == current_user.id:
             flash('No puedes eliminar tu propia cuenta de administrador.', 'error')
             return redirect(url_for('gestionar_usuarios'))
 
         usuario_a_eliminar = db.session.get(Usuario, user_id)
-    
+
         if usuario_a_eliminar:
-            db.session.delete(usuario_a_eliminar)
-            db.session.commit()
-            flash('Usuario eliminado exitosamente.', 'success')
+            try:
+                db.session.delete(usuario_a_eliminar)
+                db.session.commit()
+                flash('Usuario eliminado exitosamente.', 'success')
+            except IntegrityError:
+                db.session.rollback()
+                flash('No se puede eliminar este usuario porque tiene tickets registrados o atendidos en el historial.', 'error')
         else:
             flash('El usuario no fue encontrado.', 'error')
 
@@ -762,17 +783,18 @@ def create_app():
         es_algun_coord = es_coord or es_coord_reg
 
         # --- CANDADO 1: Validar que el usuario pertenezca al área del encargado ---
+        es_staff_de_su_area = (
+            current_user.modulo_asignado is not None
+            and usuario_a_editar.rol == 'staff'
+            and usuario_a_editar.modulo_asignado == current_user.modulo_asignado
+        )
+
         if es_coord:
-            if not (usuario_a_editar.rol == 'staff'
-                    and usuario_a_editar.modulo_asignado == current_user.modulo_asignado):
+            if not es_staff_de_su_area:
                 flash('No tienes permiso para editar a este usuario.', 'error')
                 return redirect(url_for('gestionar_usuarios'))
 
         elif es_coord_reg:
-            es_staff_de_su_area = (
-                usuario_a_editar.rol == 'staff'
-                and usuario_a_editar.modulo_asignado == current_user.modulo_asignado
-            )
             es_registrador = (usuario_a_editar.rol == 'registrador')
             if not (es_staff_de_su_area or es_registrador):
                 flash('No tienes permiso para editar a este usuario.', 'error')
@@ -796,15 +818,32 @@ def create_app():
             form.modulo_asignado.choices = [(s.id, s.nombre_modulo) for s in Servicio.query.all()]
             form.modulo_asignado.choices.insert(0, (0, 'Ninguno'))
 
-        if request.method == 'GET' and usuario_a_editar.modulo_asignado:
-            servicio_actual = Servicio.query.filter_by(nombre_modulo=usuario_a_editar.modulo_asignado).first()
-            if servicio_actual:
-                form.modulo_asignado.data = servicio_actual.id
+        if request.method == 'GET':
+            form.username.data = usuario_a_editar.nombre_funcionario
+            if usuario_a_editar.modulo_asignado:
+                servicio_actual = Servicio.query.filter_by(nombre_modulo=usuario_a_editar.modulo_asignado).first()
+                form.modulo_asignado.data = servicio_actual.id if servicio_actual else 0
+            else:
+                form.modulo_asignado.data = 0
 
         if form.validate_on_submit():
+            # Evitar que el admin se quite su propio rol por error
+            if usuario_a_editar.id == current_user.id and form.rol.data != current_user.rol:
+                flash('No puedes cambiar tu propio rol.', 'error')
+                return redirect(url_for('gestionar_usuarios'))
+
             # Solo el admin puede cambiar nombre de usuario y contraseña
             if not es_algun_coord:
-                usuario_a_editar.nombre_funcionario = form.username.data
+                nuevo_nombre = form.username.data.strip()
+                duplicado = Usuario.query.filter(
+                    Usuario.nombre_funcionario == nuevo_nombre,
+                    Usuario.id != usuario_a_editar.id
+                ).first()
+                if duplicado:
+                    flash('Ya existe otro usuario con ese nombre.', 'error')
+                    return render_template('editar_usuario.html', form=form, usuario=usuario_a_editar)
+
+                usuario_a_editar.nombre_funcionario = nuevo_nombre
                 if form.password.data:
                     usuario_a_editar.password = form.password.data
 
@@ -816,13 +855,13 @@ def create_app():
                     # Si un coordinador pasa un registrador a staff, queda automáticamente en SU módulo
                     usuario_a_editar.modulo_asignado = current_user.modulo_asignado
                 else:
-                    servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data)
+                    servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data) if form.modulo_asignado.data else None
                     usuario_a_editar.modulo_asignado = servicio_seleccionado.nombre_modulo if servicio_seleccionado else None
                 usuario_a_editar.numero_meson = form.numero_meson.data
                 usuario_a_editar.atiende_preferencial = form.atiende_preferencial.data
 
             elif usuario_a_editar.rol in ('coordinador', 'coordinador_registro') and not es_algun_coord:
-                servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data)
+                servicio_seleccionado = db.session.get(Servicio, form.modulo_asignado.data) if form.modulo_asignado.data else None
                 usuario_a_editar.modulo_asignado = servicio_seleccionado.nombre_modulo if servicio_seleccionado else None
                 usuario_a_editar.numero_meson = None
                 usuario_a_editar.atiende_preferencial = False
@@ -837,7 +876,9 @@ def create_app():
             flash('Usuario actualizado exitosamente.', 'success')
             return redirect(url_for('gestionar_usuarios'))
 
-        form.username.data = usuario_a_editar.nombre_funcionario
+        if es_algun_coord:
+            form.username.data = usuario_a_editar.nombre_funcionario
+
         return render_template('editar_usuario.html', form=form, usuario=usuario_a_editar)
 
     @app.route('/admin/usuarios')
@@ -847,22 +888,26 @@ def create_app():
         if current_user.rol == 'admin':
             usuarios = Usuario.query.all()
         elif current_user.rol == 'coordinador':
-            # Admisión / Bienestar: solo staff de SU mismo módulo
-            usuarios = Usuario.query.filter(
-                Usuario.rol == 'staff',
-                Usuario.modulo_asignado == current_user.modulo_asignado
-            ).all()
+            if current_user.modulo_asignado:
+                usuarios = Usuario.query.filter(
+                    Usuario.rol == 'staff',
+                    Usuario.modulo_asignado == current_user.modulo_asignado
+                ).all()
+            else:
+                usuarios = []
         elif current_user.rol == 'coordinador_registro':
-            # Matrícula / Postulación: staff de SU módulo + todos los registradores
-            usuarios = Usuario.query.filter(
-                or_(
-                    and_(
-                        Usuario.rol == 'staff',
-                        Usuario.modulo_asignado == current_user.modulo_asignado
-                    ),
-                    Usuario.rol == 'registrador'
-                )
-            ).all()
+            if current_user.modulo_asignado:
+                usuarios = Usuario.query.filter(
+                    or_(
+                        and_(
+                            Usuario.rol == 'staff',
+                            Usuario.modulo_asignado == current_user.modulo_asignado
+                        ),
+                        Usuario.rol == 'registrador'
+                    )
+                ).all()
+            else:
+                usuarios = Usuario.query.filter(Usuario.rol == 'registrador').all()
 
         return render_template('gestionar_usuarios.html', usuarios=usuarios)
 
@@ -1092,8 +1137,8 @@ def create_app():
     @role_required('staff')
     @check_sistema_abierto
     def rellamar_ticket():
-        ticket_id = request.form['ticket_id']
-        ticket_a_rellamar = db.session.get(Ticket, ticket_id)
+        ticket_id = request.form.get('ticket_id', type=int)
+        ticket_a_rellamar = db.session.get(Ticket, ticket_id) if ticket_id else None
 
         # Verificación de seguridad
         if ticket_a_rellamar and ticket_a_rellamar.atendido_por_id == current_user.id:
@@ -1140,8 +1185,8 @@ def create_app():
     @role_required('staff')
     @check_sistema_abierto
     def marcar_ausente():
-        ticket_id = request.form['ticket_id']
-        ticket_ausente = db.session.get(Ticket, ticket_id)
+        ticket_id = request.form.get('ticket_id', type=int)
+        ticket_ausente = db.session.get(Ticket, ticket_id) if ticket_id else None
 
         # Verificación de pertenencia
         if ticket_ausente and ticket_ausente.atendido_por_id == current_user.id:
@@ -1182,29 +1227,22 @@ def create_app():
     @role_required('staff')
     @check_sistema_abierto
     def finalizar_atencion():
-        ticket_id = request.form['ticket_id']
-        ticket_a_finalizar = db.session.get(Ticket, ticket_id)
+        ticket_id = request.form.get('ticket_id', type=int)
+        ticket_a_finalizar = db.session.get(Ticket, ticket_id) if ticket_id else None
 
-        # Verificación de seguridad: nos aseguramos de que el ticket realmente le pertenezca al funcionario que lo quiere finalizar.
         if ticket_a_finalizar and ticket_a_finalizar.atendido_por_id == current_user.id:
-            # --- SEMÁFORO DE SEGURIDAD ---
-            # 1. Si el admin lo anuló mientras el staff atendía
             if ticket_a_finalizar.estado == 'anulado':
                 flash(f"¡Atención! El ticket {ticket_a_finalizar.numero_ticket} fue ANULADO por administración. Se ha quitado de tu pantalla.", "error")
-                # Al redirigir al panel, la pantalla del staff se limpiará sola
                 return redirect(url_for('panel'))
 
-            # 2. Si por alguna razón ya estaba finalizado (evitar doble clic)
-            if ticket_a_finalizar.estado == 'finalizado':
-                flash(f"El ticket {ticket_a_finalizar.numero_ticket} ya había sido finalizado anteriormente.", "warning")
-                return redirect(url_for('panel'))            
-            # ----------------------------------------
+            if ticket_a_finalizar.estado != 'en_atencion':
+                flash(f"El ticket {ticket_a_finalizar.numero_ticket} ya no está activo.", "warning")
+                return redirect(url_for('panel'))
 
-            # Si pasa los filtros, procedemos normal
             ticket_a_finalizar.estado = 'finalizado'
             ticket_a_finalizar.hora_finalizado = datetime.now(zona_horaria_chile).replace(tzinfo=None)
             db.session.commit()
-            # Emitimos evento para actualizar la pantalla principal
+
             payload = {
                 'id_ticket': ticket_a_finalizar.id,
                 'historial': _get_historial_data()
@@ -1251,6 +1289,8 @@ def create_app():
                 return redirect(url_for('registro'))
             elif current_user.rol == 'admin':
                 return redirect(url_for('admin_dashboard'))
+            elif current_user.rol in ('coordinador', 'coordinador_registro'):
+                return redirect(url_for('gestionar_usuarios'))
             else:
                 return redirect(url_for('pantalla_publica'))
 
@@ -1380,14 +1420,17 @@ def create_app():
 
     @socketio.on('join')
     def handle_join(data):
+        if not isinstance(data, dict):
+            return
+
         room = data.get('room')
-        if room:
-            # 1. Permitir que CUALQUIERA (incluido staff) se una a la pantalla pública
-            if room == 'pantalla_publica':
+        if not isinstance(room, str) or not room:
+            return
+
+        if room == 'pantalla_publica':
+            join_room(room)
+        elif current_user.is_authenticated and current_user.rol == 'staff':
+            if current_user.modulo_asignado and room == current_user.modulo_asignado:
                 join_room(room)
-            # 2. Si es staff intentando unirse a otra sala, verificamos que sea su módulo
-            elif current_user.is_authenticated and current_user.rol == 'staff':
-                if room == current_user.modulo_asignado:
-                    join_room(room)
 
     return app

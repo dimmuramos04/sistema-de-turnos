@@ -1,86 +1,173 @@
 {% extends 'base.html' %}
-{% block title %}Editar Usuario{% endblock %}
-{% block body_class %}form-body{% endblock %}
-{% block content %}
-<div class="form-container">
-    <header class="main-header-form">
-        <img src="{{ url_for('static', filename='images/logo_uls_blanco.png') }}" alt="Logo ULS" class="logo">
-    </header>
-    <h2>Editando a: {{ usuario.nombre_funcionario }}</h2>
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-            {% for category, message in messages %}
-                <div class="flash-message {{ category }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-    <form method="post" novalidate>
-        {{ form.hidden_tag() }}
-        <div class="form-group">
-            {{ form.username.label }}
-            {% if current_user.rol == 'admin' %}
-                {{ form.username(class='form-control') }}
-            {% else %}
-                {{ form.username(class='form-control', readonly=True, style='background-color: #e9ecef; cursor: not-allowed;') }}
-            {% endif %}
-        </div>
-        {% if current_user.rol == 'admin' %}
-        <div class="form-group">
-            {{ form.password.label }}
-            {{ form.password(class='form-control') }}
-        </div>
-        {% endif %}
-        <div class="form-group" {% if current_user.rol == 'coordinador' %}style="display: none;"{% endif %}>
-            {{ form.rol.label }}
-            {{ form.rol(class='form-control') }}
-        </div>
-        <!-- Módulo asignado: solo editable por admin -->
-        <div id="campo-modulo" class="form-group" {% if current_user.rol != 'admin' %}style="display: none;"{% endif %}>
-            {{ form.modulo_asignado.label }}
-            {{ form.modulo_asignado(class='form-control') }}
-        </div>
 
-        <!-- Campos exclusivos para el rol staff -->
-        <div id="campos-staff">
-            <div class="form-group">
-                {{ form.numero_meson.label }}
-                {{ form.numero_meson(class='form-control') }}
-            </div>
-            <div class="form-group" style="display: flex; align-items: center; gap: 10px; margin-top: 15px;">
-                {{ form.atiende_preferencial(style="width: auto; margin: 0; cursor: pointer;") }}
-                {{ form.atiende_preferencial.label(style="margin: 0; cursor: pointer;") }}
-            </div>
+{% block title %}Editar Usuario — Universidad de La Serena{% endblock %}
+
+{% block body_class %}form-body{% endblock %}
+
+{% block content %}
+<!-- Encabezado Institucional -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            <h1>
+                {% if current_user.rol == 'admin' %}
+                    Panel de Administración
+                {% else %}
+                    Gestión de Unidad: {{ current_user.modulo_asignado }}
+                {% endif %}
+            </h1>
+            <p>Proceso de Admisión 2027</p>
         </div>
-        {{ form.submit(class='btn-submit') }}
-    </form>
-    <a href="{{ url_for('gestionar_usuarios') }}" class="link-volver">Volver a la lista</a>
-</div>
+    </div>
+
+    <nav class="header-nav" aria-label="Navegación de retorno">
+        <a href="{{ url_for('gestionar_usuarios') }}" class="btn-header-outline btn-header-back">
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+            <span>Volver a la lista</span>
+        </a>
+    </nav>
+</header>
+
+<!-- Formulario Centrado -->
+<main class="registro-main">
+    <div class="registro-card-wrapper">
+        <article class="registro-card">
+            <header class="registro-card-header">
+                <h2>Editando a: {{ usuario.nombre_funcionario }}</h2>
+                <p>
+                    {% if current_user.rol == 'admin' %}
+                        Modifique las credenciales, el rol operativo, el módulo asignado o la atención preferencial.
+                    {% else %}
+                        Actualice la configuración de mesón y atención preferencial del funcionario en su unidad.
+                    {% endif %}
+                </p>
+            </header>
+
+            <div class="registro-card-body">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="registro-flashes" role="alert">
+                            {% for category, message in messages %}
+                                <div class="flash-message flash-with-icon {{ category }}">
+                                    {% if category == 'error' or category == 'danger' %}
+                                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                                    {% elif category == 'success' %}
+                                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                    {% else %}
+                                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                                    {% endif %}
+                                    <span>{{ message }}</span>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <form id="edit-user-form" method="post" novalidate>
+                    {{ form.hidden_tag() }}
+
+                    <!-- Usuario -->
+                    <div class="form-group">
+                        {{ form.username.label }}
+                        {% if current_user.rol == 'admin' %}
+                            {{ form.username(class='form-control', autocomplete='off') }}
+                        {% else %}
+                            {{ form.username(class='form-control input-readonly', readonly=True) }}
+                            <span class="field-hint">Solo un administrador puede modificar el nombre de usuario.</span>
+                        {% endif %}
+                        {% for error in form.username.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Contraseña (solo admin) -->
+                    {% if current_user.rol == 'admin' %}
+                    <div class="form-group">
+                        {{ form.password.label }}
+                        {{ form.password(class='form-control', placeholder='Dejar en blanco para mantener la actual', autocomplete='new-password') }}
+                        {% for error in form.password.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Rol (oculto para coordinador, pero presente en el formulario) -->
+                    <div class="form-group" {% if current_user.rol == 'coordinador' %}style="display: none;"{% endif %}>
+                        {{ form.rol.label }}
+                        {{ form.rol(class='form-control') }}
+                        {% for error in form.rol.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Módulo asignado: solo editable por admin -->
+                    <div id="campo-modulo" class="form-group" {% if current_user.rol != 'admin' %}style="display: none;"{% endif %}>
+                        {{ form.modulo_asignado.label }}
+                        {{ form.modulo_asignado(class='form-control') }}
+                        {% for error in form.modulo_asignado.errors %}
+                            <span class="field-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Campos exclusivos para el rol staff -->
+                    <div id="campos-staff" class="staff-fields-group">
+                        <div class="form-group">
+                            {{ form.numero_meson.label }}
+                            {{ form.numero_meson(class='form-control input-mono', placeholder='03', autocomplete='off') }}
+                            {% for error in form.numero_meson.errors %}
+                                <span class="field-error">{{ error }}</span>
+                            {% endfor %}
+                        </div>
+
+                        <label for="{{ form.atiende_preferencial.id }}" class="preferencial-box">
+                            {{ form.atiende_preferencial(class='preferencial-check') }}
+                            <span class="preferencial-text">
+                                <span class="preferencial-title">{{ form.atiende_preferencial.label.text }}</span>
+                                <span class="preferencial-desc">Habilita prioridad para adultos mayores, embarazadas y personas en situación de discapacidad.</span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn-action primary btn-registro-submit">
+                        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                        <span>{{ form.submit.label.text }}</span>
+                    </button>
+                </form>
+            </div>
+        </article>
+    </div>
+</main>
 {% endblock %}
 
 {% block scripts %}
 <script type="text/javascript">
     document.addEventListener('DOMContentLoaded', function() {
-        const rolSelect = document.getElementById('rol');
+        const rolSelect = document.getElementById('{{ form.rol.id }}');
         const campoModulo = document.getElementById('campo-modulo');
         const camposStaff = document.getElementById('campos-staff');
         const esAdmin = {{ 'true' if current_user.rol == 'admin' else 'false' }};
 
         function toggleCampos() {
+            if (!rolSelect) return;
             const rol = rolSelect.value;
 
-            // Mesón y preferencial: solo para staff (ocultos para registrador, admin y coordinadores)
-            camposStaff.style.display = (rol === 'staff') ? 'block' : 'none';
+            // Mesón y preferencial: solo para staff
+            if (camposStaff) {
+                camposStaff.style.display = (rol === 'staff') ? '' : 'none';
+            }
 
             // Módulo asignado: solo visible para el admin cuando el rol pertenece a una unidad
             if (esAdmin && campoModulo) {
                 const rolesConModulo = ['staff', 'coordinador', 'coordinador_registro'];
-                campoModulo.style.display = rolesConModulo.includes(rol) ? 'block' : 'none';
+                campoModulo.style.display = rolesConModulo.includes(rol) ? '' : 'none';
             }
         }
 
-        // Oculta o muestra según el rol actual del usuario al abrir la página
-        toggleCampos();
-        rolSelect.addEventListener('change', toggleCampos);
+        if (rolSelect) {
+            toggleCampos();
+            rolSelect.addEventListener('change', toggleCampos);
+        }
     });
 </script>
 {% endblock %}

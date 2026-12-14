@@ -1,11 +1,69 @@
-<div class="panel-header">
-    <div class="header-welcome">
-        <h3>Bienvenido, {{ current_user.nombre_funcionario }}</h3>
-        <p>Rol: {{ current_user.rol.title() }}</p>
+<!-- Encabezado Institucional Unificado (Sesión Iniciada) -->
+<header class="main-header">
+    <div class="header-brand">
+        <img src="{{ url_for('static', filename='images/logo_horizontal.png') }}" alt="Universidad de La Serena" class="logo">
+        <div class="header-title-group">
+            {% if request.endpoint == 'registro' %}
+                <h1>Sistema de Turnos</h1>
+                <p>Proceso de Admisión 2027</p>
+            {% elif request.endpoint == 'panel' %}
+                <h1>Panel de Atención</h1>
+                <p>Proceso de Admisión 2027 · {{ current_user.nombre_funcionario }}</p>
+            {% else %}
+                <h1>
+                    {% if current_user.rol == 'admin' %}
+                        Panel de Administración
+                    {% else %}
+                        Gestión de Unidad: {{ current_user.modulo_asignado }}
+                    {% endif %}
+                </h1>
+                <p>Proceso de Admisión 2027</p>
+            {% endif %}
+        </div>
     </div>
-    
-    <div class="header-actions">
-        <a href="{{ url_for('cambiar_contrasena') }}" class="btn btn-secondary">Cambiar Contraseña</a>
-        <a href="{{ url_for('logout') }}" class="btn btn-logout">Cerrar Sesión</a>
-    </div>
-</div>
+
+    <nav class="header-nav" aria-label="Sesión de usuario">
+        {# Identificador de usuario / módulo según la pantalla #}
+        {% if request.endpoint == 'registro' %}
+            <div class="operator-chip">
+                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                <span>{{ current_user.nombre_funcionario }}</span>
+            </div>
+
+            {% if current_user.rol == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn-header-outline">
+                <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                <span>Panel Admin</span>
+            </a>
+            {% elif current_user.rol == 'coordinador_registro' %}
+            <a href="{{ url_for('gestionar_usuarios') }}" class="btn-header-outline">
+                <i class="fa-solid fa-users-gear" aria-hidden="true"></i>
+                <span>Mi Unidad</span>
+            </a>
+            {% endif %}
+
+        {% elif request.endpoint == 'panel' %}
+            <div class="module-chip">
+                <i class="fa-solid fa-headset" aria-hidden="true"></i>
+                <span>Módulo {{ current_user.numero_meson or '—' }} · {{ current_user.modulo_asignado }}</span>
+            </div>
+
+        {% else %}
+            <div class="module-chip">
+                <i class="fa-solid {{ 'fa-user-shield' if current_user.rol == 'admin' else 'fa-users-gear' }}" aria-hidden="true"></i>
+                <span>{{ 'Administrador' if current_user.rol == 'admin' else current_user.nombre_funcionario }}</span>
+            </div>
+        {% endif %}
+
+        {# Acciones globales de cuenta #}
+        <a href="{{ url_for('cambiar_contrasena') }}" class="btn-header-outline" title="Cambiar mi contraseña">
+            <i class="fa-solid fa-key" aria-hidden="true"></i>
+            <span>Cambiar Clave</span>
+        </a>
+
+        <a href="{{ url_for('logout') }}" class="btn-header-outline btn-header-logout">
+            <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+            <span>Cerrar Sesión</span>
+        </a>
+    </nav>
+</header>
